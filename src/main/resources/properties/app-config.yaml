@@ -1,0 +1,5 @@
+app:
+  name: "weather-api"
+  version: "1.0.0-SNAPSHOT"
+http:
+  port: "8081"
