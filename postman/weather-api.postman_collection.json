@@ -1,0 +1,105 @@
+{
+  "info": {
+    "name": "weather-api",
+    "description": "Consumo de weather-api (Mule 4.9). GET /api/health y GET /api/weather/current?city=<ciudad> (datos mock). Contrato según openspec/specs/current-weather/spec.md. El 500 INTERNAL_ERROR no se puede provocar desde afuera (sólo con MUnit).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8081" }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET health",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/health", "host": ["{{baseUrl}}"], "path": ["api", "health"] } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200', () => pm.response.to.have.status(200));",
+            "const b = pm.response.json();",
+            "pm.test('status UP', () => pm.expect(b.status).to.eql('UP'));",
+            "pm.test('app y version informados', () => { pm.expect(b.app).to.be.a('string').and.not.empty; pm.expect(b.version).to.be.a('string').and.not.empty; });"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "Weather - current",
+      "item": [
+        {
+          "name": "200 - Almafuerte",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/weather/current?city=Almafuerte", "host": ["{{baseUrl}}"], "path": ["api", "weather", "current"], "query": [{ "key": "city", "value": "Almafuerte" }] } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200', () => pm.response.to.have.status(200));",
+            "const b = pm.response.json();",
+            "pm.test('Almafuerte, Córdoba, AR', () => { pm.expect(b.city).to.eql('Almafuerte'); pm.expect(b.region).to.eql('Córdoba'); pm.expect(b.country).to.eql('AR'); });",
+            "pm.test('temperatura en °C', () => { pm.expect(b.temperature).to.be.a('number'); pm.expect(b.temperatureUnit).to.eql('C'); });",
+            "pm.test('source mock', () => pm.expect(b.source).to.eql('mock'));"
+          ] } }]
+        },
+        {
+          "name": "200 - normalizada (minúsculas y espacios)",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/weather/current?city=%20almafuerte%20", "host": ["{{baseUrl}}"], "path": ["api", "weather", "current"], "query": [{ "key": "city", "value": "%20almafuerte%20" }] } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200', () => pm.response.to.have.status(200));",
+            "pm.test('city Almafuerte', () => pm.expect(pm.response.json().city).to.eql('Almafuerte'));"
+          ] } }]
+        },
+        {
+          "name": "400 - city ausente",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/weather/current", "host": ["{{baseUrl}}"], "path": ["api", "weather", "current"] } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('400', () => pm.response.to.have.status(400));",
+            "pm.test('CITY_REQUIRED', () => pm.expect(pm.response.json().code).to.eql('CITY_REQUIRED'));"
+          ] } }]
+        },
+        {
+          "name": "400 - city vacía",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/weather/current?city=", "host": ["{{baseUrl}}"], "path": ["api", "weather", "current"], "query": [{ "key": "city", "value": "" }] } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('400', () => pm.response.to.have.status(400));",
+            "pm.test('CITY_REQUIRED', () => pm.expect(pm.response.json().code).to.eql('CITY_REQUIRED'));"
+          ] } }]
+        },
+        {
+          "name": "400 - city sólo espacios",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/weather/current?city=%20%20%20", "host": ["{{baseUrl}}"], "path": ["api", "weather", "current"], "query": [{ "key": "city", "value": "%20%20%20" }] } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('400', () => pm.response.to.have.status(400));",
+            "pm.test('CITY_REQUIRED', () => pm.expect(pm.response.json().code).to.eql('CITY_REQUIRED'));"
+          ] } }]
+        },
+        {
+          "name": "404 - ciudad desconocida (Atlantis)",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/weather/current?city=Atlantis", "host": ["{{baseUrl}}"], "path": ["api", "weather", "current"], "query": [{ "key": "city", "value": "Atlantis" }] } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('404', () => pm.response.to.have.status(404));",
+            "const b = pm.response.json();",
+            "pm.test('CITY_NOT_FOUND', () => pm.expect(b.code).to.eql('CITY_NOT_FOUND'));",
+            "pm.test('correlationId', () => pm.expect(b.correlationId).to.be.a('string').and.not.empty);",
+            "pm.test('timestamp ISO-8601 UTC sin fracciones', () => pm.expect(b.timestamp).to.match(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$/));"
+          ] } }]
+        },
+        {
+          "name": "404 - forma compuesta (Almafuerte, Córdoba)",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/weather/current?city=Almafuerte%2C%20C%C3%B3rdoba", "host": ["{{baseUrl}}"], "path": ["api", "weather", "current"], "query": [{ "key": "city", "value": "Almafuerte%2C%20C%C3%B3rdoba" }] } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('404', () => pm.response.to.have.status(404));",
+            "pm.test('CITY_NOT_FOUND', () => pm.expect(pm.response.json().code).to.eql('CITY_NOT_FOUND'));"
+          ] } }]
+        }
+      ]
+    }
+  ]
+}

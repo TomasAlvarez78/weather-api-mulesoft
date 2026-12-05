@@ -1,0 +1,12 @@
+{
+  "almafuerte": {
+    "city": "Almafuerte",
+    "region": "Córdoba",
+    "country": "AR",
+    "temperature": 24.5,
+    "temperatureUnit": "C",
+    "condition": "Parcialmente nublado",
+    "humidity": 48,
+    "source": "mock"
+  }
+}

@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.example.demo</groupId>
   <artifactId>weather-api</artifactId>
-  <version>1.0.0-SNAPSHOT</version>
+  <version>1.0.0</version>
   <packaging>mule-application</packaging>
   <name>mule-demo-gobernanza</name>
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <app.runtime>4.9.0</app.runtime>
-    <mule.maven.plugin.version>4.3.1</mule.maven.plugin.version>
-    <munit.version>3.4.0</munit.version>
+    <app.runtime>4.9.22</app.runtime>
+    <mule.maven.plugin.version>4.10.3</mule.maven.plugin.version>
+    <munit.version>3.7.5</munit.version>
+    <munit.runtime.version>4.9.24</munit.runtime.version>
     <mule.http.connector.version>1.10.4</mule.http.connector.version>
   </properties>
 
@@ -36,6 +36,7 @@
           </execution>
         </executions>
         <configuration>
+          <runtimeVersion>${munit.runtime.version}</runtimeVersion>
           <coverage>
             <runCoverage>true</runCoverage>
             <failBuild>true</failBuild>

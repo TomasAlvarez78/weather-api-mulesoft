@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+
+  <!-- GET /api/weather/current?city=<ciudad> → clima actual (datos mock) -->
+  <flow name="get-current-weather-flow">
+    <http:listener doc:name="Listener GET /api/weather/current" config-ref="httpListenerConfig" path="/api/weather/current" allowedMethods="GET">
+      <http:error-response statusCode="#[vars.httpStatus default 500]">
+        <http:body>#[vars.errorBody]</http:body>
+        <http:headers>#[{'Content-Type': 'application/json'}]</http:headers>
+      </http:error-response>
+    </http:listener>
+
+    <logger doc:name="Log inicio" level="INFO" category="${app.name}"
+            message="#['Inicio get-current-weather correlationId=' ++ correlationId]"/>
+
+    <choice doc:name="city informada?">
+      <when expression="#[isBlank(attributes.queryParams.city)]">
+        <raise-error doc:name="Raise APP:CITY_REQUIRED" type="APP:CITY_REQUIRED" description="El parámetro city es obligatorio"/>
+      </when>
+    </choice>
+
+    <flow-ref doc:name="Buscar clima (find-current-weather-sub-flow)" name="find-current-weather-sub-flow"/>
+
+    <choice doc:name="ciudad encontrada?">
+      <when expression="#[isEmpty(payload)]">
+        <raise-error doc:name="Raise APP:CITY_NOT_FOUND" type="APP:CITY_NOT_FOUND" description="Ciudad no encontrada"/>
+      </when>
+    </choice>
+
+    <logger doc:name="Log fin" level="INFO" category="${app.name}"
+            message="#['Fin get-current-weather correlationId=' ++ correlationId]"/>
+
+    <error-handler>
+      <on-error-propagate doc:name="CITY_REQUIRED → 400" type="APP:CITY_REQUIRED">
+        <ee:transform doc:name="Cuerpo de error 400">
+          <ee:message/>
+          <ee:variables>
+            <ee:set-variable doc:name="Set httpStatus 400" variableName="httpStatus">400</ee:set-variable>
+            <ee:set-variable doc:name="Set errorBody 400" variableName="errorBody" resource="dwl/error-response.dwl"/>
+          </ee:variables>
+        </ee:transform>
+        <logger doc:name="Log fin (error 400)" level="ERROR" category="${app.name}"
+                message="#['Fin get-current-weather con error status=400 correlationId=' ++ correlationId]"/>
+      </on-error-propagate>
+      <on-error-propagate doc:name="CITY_NOT_FOUND → 404" type="APP:CITY_NOT_FOUND">
+        <ee:transform doc:name="Cuerpo de error 404">
+          <ee:message/>
+          <ee:variables>
+            <ee:set-variable doc:name="Set httpStatus 404" variableName="httpStatus">404</ee:set-variable>
+            <ee:set-variable doc:name="Set errorBody 404" variableName="errorBody" resource="dwl/error-response.dwl"/>
+          </ee:variables>
+        </ee:transform>
+        <logger doc:name="Log fin (error 404)" level="ERROR" category="${app.name}"
+                message="#['Fin get-current-weather con error status=404 correlationId=' ++ correlationId]"/>
+      </on-error-propagate>
+      <on-error-propagate doc:name="Catch-all → 500">
+        <ee:transform doc:name="Cuerpo de error 500">
+          <ee:message/>
+          <ee:variables>
+            <ee:set-variable doc:name="Set httpStatus 500" variableName="httpStatus">500</ee:set-variable>
+            <ee:set-variable doc:name="Set errorBody 500" variableName="errorBody" resource="dwl/internal-error-response.dwl"/>
+          </ee:variables>
+        </ee:transform>
+        <logger doc:name="Log fin (error 500)" level="ERROR" category="${app.name}"
+                message="#['Fin get-current-weather con error status=500 correlationId=' ++ correlationId]"/>
+      </on-error-propagate>
+    </error-handler>
+  </flow>
+
+  <sub-flow name="find-current-weather-sub-flow">
+    <ee:transform doc:name="Buscar clima en dataset mock">
+      <ee:message>
+        <ee:set-payload doc:name="Buscar ciudad en dataset mock" resource="dwl/get-current-weather.dwl"/>
+      </ee:message>
+    </ee:transform>
+  </sub-flow>
+</mule>

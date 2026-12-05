@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+      xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+        http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+
+  <munit:config name="weather-test-suite.xml"/>
+
+  <!-- Config de request sólo de test: invoca el listener real de la app (design D3, Q9 opción A) -->
+  <http:request-config name="weatherTestRequestConfig">
+    <http:request-connection host="localhost" port="${http.port}"/>
+  </http:request-config>
+
+  <munit:test name="get-current-weather-flow-happy-path-test" description="Almafuerte responde 200 con el clima mock">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-current-weather-flow"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/weather/current" method="GET" config-ref="weatherTestRequestConfig" path="/api/weather/current" target="response" targetValue="#[message]">
+        <http:query-params>#[{city: "Almafuerte"}]</http:query-params>
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(200)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.city]" is='#[MunitTools::equalTo("Almafuerte")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.region]" is='#[MunitTools::equalTo("Córdoba")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.country]" is='#[MunitTools::equalTo("AR")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.temperatureUnit]" is='#[MunitTools::equalTo("C")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.source]" is='#[MunitTools::equalTo("mock")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.temperature is Number]" is='#[MunitTools::equalTo(true)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.humidity is Number]" is='#[MunitTools::equalTo(true)]'/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="get-current-weather-flow-city-normalized-test" description="city en minúsculas y con espacios se normaliza">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-current-weather-flow"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/weather/current" method="GET" config-ref="weatherTestRequestConfig" path="/api/weather/current" target="response" targetValue="#[message]">
+        <http:query-params>#[{city: " almafuerte "}]</http:query-params>
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(200)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.city]" is='#[MunitTools::equalTo("Almafuerte")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.region]" is='#[MunitTools::equalTo("Córdoba")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.country]" is='#[MunitTools::equalTo("AR")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.temperatureUnit]" is='#[MunitTools::equalTo("C")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.source]" is='#[MunitTools::equalTo("mock")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.temperature is Number]" is='#[MunitTools::equalTo(true)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.humidity is Number]" is='#[MunitTools::equalTo(true)]'/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="get-current-weather-flow-compound-city-not-found-test" description="Almafuerte, Córdoba no se reconoce: 404">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-current-weather-flow"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/weather/current" method="GET" config-ref="weatherTestRequestConfig" path="/api/weather/current" target="response" targetValue="#[message]">
+        <http:query-params>#[{city: "Almafuerte, Córdoba"}]</http:query-params>
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(404)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.code]" is='#[MunitTools::equalTo("CITY_NOT_FOUND")]'/>
+      <munit-tools:assert-that expression="#[isEmpty(vars.response.payload.message)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[isEmpty(vars.response.payload.correlationId)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.timestamp matches /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/]" is='#[MunitTools::equalTo(true)]'/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="get-current-weather-flow-city-missing-test" description="city ausente: 400">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-current-weather-flow"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/weather/current" method="GET" config-ref="weatherTestRequestConfig" path="/api/weather/current" target="response" targetValue="#[message]">
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(400)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.code]" is='#[MunitTools::equalTo("CITY_REQUIRED")]'/>
+      <munit-tools:assert-that expression="#[isEmpty(vars.response.payload.message)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[isEmpty(vars.response.payload.correlationId)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.timestamp matches /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/]" is='#[MunitTools::equalTo(true)]'/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="get-current-weather-flow-city-empty-test" description="city vacía: 400">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-current-weather-flow"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/weather/current" method="GET" config-ref="weatherTestRequestConfig" path="/api/weather/current" target="response" targetValue="#[message]">
+        <http:query-params>#[{city: ""}]</http:query-params>
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(400)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.code]" is='#[MunitTools::equalTo("CITY_REQUIRED")]'/>
+      <munit-tools:assert-that expression="#[isEmpty(vars.response.payload.message)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[isEmpty(vars.response.payload.correlationId)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.timestamp matches /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/]" is='#[MunitTools::equalTo(true)]'/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="get-current-weather-flow-city-blank-test" description="city con sólo espacios: 400">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-current-weather-flow"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/weather/current" method="GET" config-ref="weatherTestRequestConfig" path="/api/weather/current" target="response" targetValue="#[message]">
+        <http:query-params>#[{city: "  "}]</http:query-params>
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(400)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.code]" is='#[MunitTools::equalTo("CITY_REQUIRED")]'/>
+      <munit-tools:assert-that expression="#[isEmpty(vars.response.payload.message)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[isEmpty(vars.response.payload.correlationId)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.timestamp matches /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/]" is='#[MunitTools::equalTo(true)]'/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="get-current-weather-flow-city-unknown-test" description="Atlantis: 404">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-current-weather-flow"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/weather/current" method="GET" config-ref="weatherTestRequestConfig" path="/api/weather/current" target="response" targetValue="#[message]">
+        <http:query-params>#[{city: "Atlantis"}]</http:query-params>
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(404)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.code]" is='#[MunitTools::equalTo("CITY_NOT_FOUND")]'/>
+      <munit-tools:assert-that expression="#[isEmpty(vars.response.payload.message)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[isEmpty(vars.response.payload.correlationId)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.timestamp matches /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/]" is='#[MunitTools::equalTo(true)]'/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="get-current-weather-flow-no-external-calls-test" description="La consulta no realiza llamadas salientes: la única http:request es la del propio test">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-current-weather-flow"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/weather/current" method="GET" config-ref="weatherTestRequestConfig" path="/api/weather/current" target="response" targetValue="#[message]">
+        <http:query-params>#[{city: "Almafuerte"}]</http:query-params>
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(200)]'/>
+      <!-- Excluye el http:request del propio test (config-ref weatherTestRequestConfig): el flujo no debe invocar ningún otro -->
+      <munit-tools:verify-call processor="http:request" times="0">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="#[MunitTools::not(MunitTools::equalTo('weatherTestRequestConfig'))]"/>
+        </munit-tools:with-attributes>
+      </munit-tools:verify-call>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="get-current-weather-flow-unexpected-error-test" description="Error inesperado en la lectura del mock: 500 con cuerpo genérico sin detalle interno">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-current-weather-flow"/>
+    </munit:enable-flow-sources>
+    <munit:behavior>
+      <munit-tools:mock-when processor="mule:flow-ref">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="name" whereValue="find-current-weather-sub-flow"/>
+        </munit-tools:with-attributes>
+        <munit-tools:then-return>
+          <munit-tools:error typeId="MULE:EXPRESSION"/>
+        </munit-tools:then-return>
+      </munit-tools:mock-when>
+    </munit:behavior>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/weather/current" method="GET" config-ref="weatherTestRequestConfig" path="/api/weather/current" target="response" targetValue="#[message]">
+        <http:query-params>#[{city: "Almafuerte"}]</http:query-params>
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(500)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.code]" is='#[MunitTools::equalTo("INTERNAL_ERROR")]'/>
+      <munit-tools:assert-that expression="#[isEmpty(vars.response.payload.message)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[isEmpty(vars.response.payload.correlationId)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.timestamp matches /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/]" is='#[MunitTools::equalTo(true)]'/>
+    </munit:validation>
+  </munit:test>
+</mule>
