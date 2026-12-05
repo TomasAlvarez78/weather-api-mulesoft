@@ -1,6 +1,6 @@
 # weather-api
 
-> Versión **1.0.0-SNAPSHOT** 🔎 (pom.xml:7 y app-config.yaml:3, en sincronía) · Última actualización: 2026-12-05 · Generado por `mulesoft-functional-doc` (revisar marcas de confianza)
+> Versión **1.0.0** 🔎 (pom.xml:7 y app-config.yaml:3, en sincronía) · Última actualización: 2026-12-05 · Generado por `mulesoft-functional-doc` (revisar marcas de confianza)
 > Leyenda: ✅ Verificado · 🔎 Inferido · ❓ Por confirmar
 > Estado del change `weather-1-add-current-weather-endpoint` (ticket WEATHER-1): aprobado en el gate 8 por tomas (2026-12-05). Pendiente de commit y de release.
 
@@ -142,7 +142,7 @@ El repositorio no documenta cómo levantar la aplicación en un entorno comparti
 ## Historial de cambios
 | Versión | Change (OpenSpec) | Resumen |
 |---|---|---|
-| 1.0.0-SNAPSHOT | `weather-1-add-current-weather-endpoint` (WEATHER-1) | Agrega `GET /api/weather/current` con datos mock, errores 400/404/500, tests MUnit y documentación funcional. Aprobado en el gate 8 (tomas, 2026-12-05); pendiente de commit y release. |
+| 1.0.0 | `weather-1-add-current-weather-endpoint` (WEATHER-1) | Agrega `GET /api/weather/current` con datos mock, errores 400/404/500, tests MUnit y documentación funcional. Aprobado en el gate 8 (tomas, 2026-12-05); pendiente de commit y release. |
 
 `GET /api/health` existía antes de este change (commit `ad60434`) y no tiene fila propia en el historial.
 
