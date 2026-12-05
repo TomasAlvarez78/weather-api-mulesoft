@@ -4,3 +4,6 @@ target/
 # mulesoft-agents (local)
 .mule-agents/runs/
 .mule-agents/governance/
+
+.tooling-project
+.tooling-project
