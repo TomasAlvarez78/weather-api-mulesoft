@@ -2,7 +2,7 @@
 
 > Versión **1.0.0** 🔎 (pom.xml:7 y app-config.yaml:3, en sincronía) · Última actualización: 2026-12-05 · Generado por `mulesoft-functional-doc` (revisar marcas de confianza)
 > Leyenda: ✅ Verificado · 🔎 Inferido · ❓ Por confirmar
-> Estado del change `weather-1-add-current-weather-endpoint` (ticket WEATHER-1): aprobado en el gate 8 por tomas (2026-12-05). Pendiente de commit y de release.
+> Estado del change `weather-1-add-current-weather-endpoint` (ticket WEATHER-1): aprobado en el gate 8 por tomas (2026-12-05). Commiteado en la rama `WEATHER-1/add-current-weather-endpoint`; release candidate `v1.0.0-rc.1` (tag local, sin push). Pendiente: UAT (gate 10) y archive.
 
 Integración Mule 4.9 / Java 17 que expone una API HTTP. Hoy tiene dos recursos:
 
@@ -113,7 +113,7 @@ Versiones tomadas de `pom.xml` y `mule-artifact.json`. El baseline del equipo (`
 |---|---|---|---|
 | Mule runtime de la aplicación | 4.9.0 (`app.runtime`) | `pom.xml:13`, `mule-artifact.json:2` (`minMuleVersion`) | 🔎 Versión declarada; ❓ alineación con el baseline |
 | Java | 17 | `mule-artifact.json:3` | 🔎 |
-| mule-http-connector | 1.10.4 | `pom.xml:16`, dependencia en `pom.xml:53-57` | 🔎 ❓ no validada contra el baseline (DEP-001/DEP-002, deferido) |
+| mule-http-connector | 1.10.4 | `pom.xml:17`, dependencia en `pom.xml:53-57` | 🔎 ❓ no validada contra el baseline (DEP-001/DEP-002, deferido) |
 | mule-maven-plugin | 4.10.3 | `pom.xml:14` | 🔎 ❓ fuera del baseline de ejemplo |
 | MUnit (runner, tools y plugin) | 3.7.5 | `pom.xml:15` | 🔎 ❓ fuera del baseline de ejemplo |
 | Runtime de pruebas MUnit | 4.9.24 | `pom.xml:16`, `pom.xml:40` (`runtimeVersion`) | 🔎 ❓ distinto del runtime de la aplicación (REV-RUNTIME-SPLIT-001) |
@@ -132,7 +132,7 @@ mvn -o test
 mvn -o package -DskipTests
 ```
 
-`mvn -o test` ejecuta la suite MUnit y el reporte de cobertura. El build falla si la cobertura de la aplicación baja de 80 % (`pom.xml:44`, `failBuild` activo) 🔎.
+`mvn -o test` ejecuta la suite MUnit y el reporte de cobertura. El build falla si la cobertura de la aplicación baja de 80 % (`pom.xml:43`, `failBuild` activo) 🔎.
 
 Último resultado vigente (run `weather-1-add-current-weather-endpoint`, `munit-log-24.txt`): **10 de 10 tests en verde** (9 de weather, 1 de health) y **100 % de cobertura** de la aplicación ✅. Los tests de weather son: `get-current-weather-flow-happy-path-test`, `get-current-weather-flow-city-normalized-test`, `get-current-weather-flow-compound-city-not-found-test`, `get-current-weather-flow-city-missing-test`, `get-current-weather-flow-city-empty-test`, `get-current-weather-flow-city-blank-test`, `get-current-weather-flow-city-unknown-test`, `get-current-weather-flow-no-external-calls-test`, `get-current-weather-flow-unexpected-error-test`.
 
@@ -142,7 +142,7 @@ El repositorio no documenta cómo levantar la aplicación en un entorno comparti
 ## Historial de cambios
 | Versión | Change (OpenSpec) | Resumen |
 |---|---|---|
-| 1.0.0 | `weather-1-add-current-weather-endpoint` (WEATHER-1) | Agrega `GET /api/weather/current` con datos mock, errores 400/404/500, tests MUnit y documentación funcional. Aprobado en el gate 8 (tomas, 2026-12-05); pendiente de commit y release. |
+| 1.0.0 | `weather-1-add-current-weather-endpoint` (WEATHER-1) | Agrega `GET /api/weather/current` con datos mock, errores 400/404/500, tests MUnit y documentación funcional. Aprobado en el gate 8 (tomas, 2026-12-05); commiteado en la rama de ticket, release candidate v1.0.0-rc.1 (tag local, sin push); pendiente UAT (gate 10) y archive. |
 
 `GET /api/health` existía antes de este change (commit `ad60434`) y no tiene fila propia en el historial.
 
@@ -152,7 +152,7 @@ Por confirmar. No hay tickets de seguimiento creados todavía; los identificador
 ### Por confirmar: despliegue y evidencias
 - **Smoke de despliegue en runtime 4.9.x** (excepción `REV7-003`, aprobada por tomas en el gate 8 con condición). Los `exportedResources` `dw/test/*`, `MunitTools.dwl` y la stdlib de DataWeave aparecen declarados en el `mule-artifact.json` del jar pero no están físicamente en el jar (`target/weather-api-1.0.0-SNAPSHOT-mule-application.jar`). Pendiente: correr el smoke en un runtime 4.9.x (¿en UAT o antes?, ¿en qué entorno?) y el ticket [confirmar] para excluirlos. Nota: el runtime de la app es 4.9.0 y el de MUnit 4.9.24.
 - **Edición del runtime de pruebas**: ¿EE o CE? El pedido dice EE; el `pom.xml` no lo especifica.
-- **Sello de evidencias (REV7-006)**: la skill `evidence-contract` no sella los archivos sin trackear (`src/main/resources/dwl/`, `src/main/resources/mock/`, el change de openspec). Hasta commitear, los sellos no cubren esos archivos; se revisaron a mano. Ticket de tooling [confirmar].
+- **Sello de evidencias (REV7-006)**: la skill `evidence-contract` no sella los archivos sin trackear (`src/main/resources/dwl/`, `src/main/resources/mock/`, el change de openspec). Ticket de tooling [confirmar].
 
 ### Por confirmar: tickets de seguimiento
 - **ERR-001 / CFG-001** (preexistentes en `health.xml` y `global.xml`, fuera de alcance de este change): ticket aparte [confirmar].
