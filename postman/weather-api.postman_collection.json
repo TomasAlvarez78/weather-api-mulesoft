@@ -100,6 +100,53 @@
           ] } }]
         }
       ]
+    },
+    {
+      "name": "Weather - forecast",
+      "item": [
+        {
+          "name": "200 - Almafuerte 3 dias",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/weather/forecast?city=Almafuerte&days=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "weather",
+                "forecast"
+              ],
+              "query": [
+                {
+                  "key": "city",
+                  "value": "Almafuerte"
+                },
+                {
+                  "key": "days",
+                  "value": "3"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('Almafuerte, AR', () => { pm.expect(b.city).to.eql('Almafuerte'); pm.expect(b.country).to.eql('AR'); });",
+                  "pm.test('3 dias', () => pm.expect(b.days).to.have.length(3));",
+                  "pm.test('source open-meteo', () => pm.expect(b.source).to.eql('open-meteo'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
