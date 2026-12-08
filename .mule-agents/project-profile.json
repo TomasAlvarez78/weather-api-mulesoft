@@ -32,6 +32,7 @@
     "maxMinutes": 15
   },
   "munit": {
+    "required": true,
     "coverage": { "application": 80, "changedFlows": 90, "failBuild": true },
     "scenarioCoverage": "required"
   },

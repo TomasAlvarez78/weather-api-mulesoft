@@ -1,5 +1,12 @@
 app:
   name: "weather-api"
-  version: "1.0.0"
+  version: "1.1.0"
 http:
   port: "8081"
+forecast:
+  backend:
+    protocol: "HTTPS"
+    host: "api.open-meteo.com"
+    port: "443"
+    basePath: "/v1"
+    responseTimeout: "5000"

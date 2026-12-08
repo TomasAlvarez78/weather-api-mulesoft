@@ -11,4 +11,14 @@
   <http:listener-config name="httpListenerConfig">
     <http:listener-connection host="0.0.0.0" port="${http.port}"/>
   </http:listener-config>
+
+  <!-- Backend de pronóstico (Open-Meteo); sin tls:context propio: truststore por defecto de la JVM -->
+  <http:request-config name="openMeteoRequestConfig" doc:name="HTTP Request config Open-Meteo"
+                       basePath="${forecast.backend.basePath}"
+                       responseTimeout="${forecast.backend.responseTimeout}"
+                       sendCorrelationId="NEVER">
+    <http:request-connection protocol="${forecast.backend.protocol}"
+                             host="${forecast.backend.host}"
+                             port="${forecast.backend.port}"/>
+  </http:request-config>
 </mule>

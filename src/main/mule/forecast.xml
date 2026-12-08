@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+
+  <!-- GET /api/weather/forecast?city=<ciudad>[&days=1..7] → pronóstico diario (backend Open-Meteo) -->
+  <flow name="get-weather-forecast-flow">
+    <http:listener doc:name="Listener GET /api/weather/forecast" config-ref="httpListenerConfig" path="/api/weather/forecast" allowedMethods="GET">
+      <http:error-response statusCode="#[vars.httpStatus default 500]">
+        <http:body>#[vars.errorBody]</http:body>
+        <http:headers>#[{'Content-Type': 'application/json'}]</http:headers>
+      </http:error-response>
+    </http:listener>
+
+    <logger doc:name="Log inicio" level="INFO" category="${app.name}"
+            message="#['Inicio get-weather-forecast correlationId=' ++ correlationId]"/>
+
+    <choice doc:name="city informada?">
+      <when expression="#[isBlank(attributes.queryParams.city)]">
+        <raise-error doc:name="Raise APP:CITY_REQUIRED" type="APP:CITY_REQUIRED" description="El parámetro city es obligatorio"/>
+      </when>
+    </choice>
+
+    <choice doc:name="days válido?">
+      <when expression="#[attributes.queryParams.days != null and not ((trim(attributes.queryParams.days) matches /^[0-9]+$/) and (trim(attributes.queryParams.days) as Number) &gt;= 1 and (trim(attributes.queryParams.days) as Number) &lt;= 7)]">
+        <raise-error doc:name="Raise APP:INVALID_DAYS" type="APP:INVALID_DAYS" description="El parámetro days debe ser un entero entre 1 y 7"/>
+      </when>
+    </choice>
+
+    <set-variable doc:name="Set days (default 3)" variableName="days"
+                  value="#[if (attributes.queryParams.days == null) 3 else (trim(attributes.queryParams.days) as Number)]"/>
+
+    <flow-ref doc:name="Buscar ciudad (find-forecast-city-sub-flow)" name="find-forecast-city-sub-flow"/>
+
+    <choice doc:name="ciudad encontrada?">
+      <when expression="#[isEmpty(vars.forecastCity)]">
+        <raise-error doc:name="Raise APP:CITY_NOT_FOUND" type="APP:CITY_NOT_FOUND" description="Ciudad no encontrada"/>
+      </when>
+    </choice>
+
+    <flow-ref doc:name="Consultar backend (call-forecast-backend-sub-flow)" name="call-forecast-backend-sub-flow"/>
+
+    <logger doc:name="Log fin" level="INFO" category="${app.name}"
+            message="#['Fin get-weather-forecast correlationId=' ++ correlationId]"/>
+
+    <error-handler>
+      <on-error-propagate doc:name="CITY_REQUIRED / INVALID_DAYS → 400" type="APP:CITY_REQUIRED, APP:INVALID_DAYS">
+        <ee:transform doc:name="Cuerpo de error 400">
+          <ee:message/>
+          <ee:variables>
+            <ee:set-variable doc:name="Set httpStatus 400" variableName="httpStatus">400</ee:set-variable>
+            <ee:set-variable doc:name="Set errorBody 400" variableName="errorBody" resource="dwl/error-response.dwl"/>
+          </ee:variables>
+        </ee:transform>
+        <logger doc:name="Log fin (error 400)" level="ERROR" category="${app.name}"
+                message="#['Fin get-weather-forecast con error status=400 correlationId=' ++ correlationId]"/>
+      </on-error-propagate>
+      <on-error-propagate doc:name="CITY_NOT_FOUND → 404" type="APP:CITY_NOT_FOUND">
+        <ee:transform doc:name="Cuerpo de error 404">
+          <ee:message/>
+          <ee:variables>
+            <ee:set-variable doc:name="Set httpStatus 404" variableName="httpStatus">404</ee:set-variable>
+            <ee:set-variable doc:name="Set errorBody 404" variableName="errorBody" resource="dwl/error-response.dwl"/>
+          </ee:variables>
+        </ee:transform>
+        <logger doc:name="Log fin (error 404)" level="ERROR" category="${app.name}"
+                message="#['Fin get-weather-forecast con error status=404 correlationId=' ++ correlationId]"/>
+      </on-error-propagate>
+      <on-error-propagate doc:name="HTTP:TIMEOUT → 504" type="HTTP:TIMEOUT">
+        <ee:transform doc:name="Cuerpo de error 504">
+          <ee:message/>
+          <ee:variables>
+            <ee:set-variable doc:name="Set httpStatus 504" variableName="httpStatus">504</ee:set-variable>
+            <ee:set-variable doc:name="Set errorBody 504" variableName="errorBody" resource="dwl/backend-error-response.dwl"/>
+          </ee:variables>
+        </ee:transform>
+        <logger doc:name="Log fin (error 504)" level="ERROR" category="${app.name}"
+                message="#['Fin get-weather-forecast con error status=504 correlationId=' ++ correlationId]"/>
+      </on-error-propagate>
+      <on-error-propagate doc:name="Backend no disponible → 502" type="HTTP:CONNECTIVITY, HTTP:INTERNAL_SERVER_ERROR, HTTP:BAD_GATEWAY, HTTP:SERVICE_UNAVAILABLE, HTTP:GATEWAY_TIMEOUT">
+        <ee:transform doc:name="Cuerpo de error 502">
+          <ee:message/>
+          <ee:variables>
+            <ee:set-variable doc:name="Set httpStatus 502" variableName="httpStatus">502</ee:set-variable>
+            <ee:set-variable doc:name="Set errorBody 502" variableName="errorBody" resource="dwl/backend-error-response.dwl"/>
+          </ee:variables>
+        </ee:transform>
+        <logger doc:name="Log fin (error 502)" level="ERROR" category="${app.name}"
+                message="#['Fin get-weather-forecast con error status=502 correlationId=' ++ correlationId]"/>
+      </on-error-propagate>
+      <on-error-propagate doc:name="Catch-all → 500">
+        <ee:transform doc:name="Cuerpo de error 500">
+          <ee:message/>
+          <ee:variables>
+            <ee:set-variable doc:name="Set httpStatus 500" variableName="httpStatus">500</ee:set-variable>
+            <ee:set-variable doc:name="Set errorBody 500" variableName="errorBody" resource="dwl/internal-error-response.dwl"/>
+          </ee:variables>
+        </ee:transform>
+        <logger doc:name="Log fin (error 500)" level="ERROR" category="${app.name}"
+                message="#['Fin get-weather-forecast con error status=500 correlationId=' ++ correlationId]"/>
+      </on-error-propagate>
+    </error-handler>
+  </flow>
+
+  <sub-flow name="find-forecast-city-sub-flow">
+    <ee:transform doc:name="Buscar ciudad en dataset">
+      <ee:message/>
+      <ee:variables>
+        <ee:set-variable doc:name="Set forecastCity" variableName="forecastCity" resource="dwl/find-forecast-city.dwl"/>
+      </ee:variables>
+    </ee:transform>
+  </sub-flow>
+
+  <sub-flow name="call-forecast-backend-sub-flow">
+    <ee:transform doc:name="Armar query params del backend">
+      <ee:message/>
+      <ee:variables>
+        <ee:set-variable doc:name="Set forecastQueryParams" variableName="forecastQueryParams" resource="dwl/forecast-query-params.dwl"/>
+      </ee:variables>
+    </ee:transform>
+    <http:request doc:name="GET /forecast (Open-Meteo)" config-ref="openMeteoRequestConfig" method="GET" path="/forecast">
+      <http:query-params>#[vars.forecastQueryParams]</http:query-params>
+    </http:request>
+    <ee:transform doc:name="Mapear respuesta de pronóstico">
+      <ee:message>
+        <ee:set-payload doc:name="Set payload pronóstico" resource="dwl/get-weather-forecast-response.dwl"/>
+      </ee:message>
+    </ee:transform>
+  </sub-flow>
+</mule>
