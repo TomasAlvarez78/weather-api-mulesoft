@@ -1,7 +1,7 @@
 # Proposal — WEATHER-3: pronóstico sin datos del backend
 
 > Ticket: **WEATHER-3** · Change: `weather-3-fix-forecast-missing-daily` · Carril: **fix** (bump patch, 1.1.0 → 1.1.1) · Rama base: `develop` · Rama de trabajo: `WEATHER-3/fix-forecast-missing-daily`
-> Fases 1 y 2 (proposal y diagnóstico, ver `diagnosis.md`). Las preguntas P1–P7 se resolvieron en el **gate 3** (tomas, 2026-12-29): ver "Decisiones del gate 3".
+> Fases 1 y 2 (proposal y diagnóstico, ver `diagnosis.md`). Las preguntas P1–P7 se resolvieron en el **gate 3** (tomas, 2026-12-29): ver "Decisiones del gate 3". Gate 10 (UAT) aprobado sobre `v1.1.1-rc.1` (tomas, 2026-12-29).
 
 ## Why
 
@@ -19,7 +19,9 @@ Hoy el consumidor no puede distinguir un pronóstico válido de una respuesta de
 
 - Una respuesta 200 del backend sin `daily`, o con `daily: null`, pasa de 200 con `days: []` a **500 `INTERNAL_ERROR`** con el cuerpo de error fijo actual. Decidido en el pedido.
 - Se precisa el requisito de cantidad de días: se **pide** la cantidad solicitada y se **devuelven** los días que informa el backend. Documenta Q11; no cambia el comportamiento.
-- También responden **500 `INTERNAL_ERROR`** las respuestas sin fechas (P1) o con fechas sin ninguna temperatura (P2). Si faltan sólo algunas temperaturas, se mantiene 200 con null (P3).
+- Una respuesta sin fechas (P1) también pasa de 200 con `days: []` a **500 `INTERNAL_ERROR`**.
+- Una respuesta con fechas pero sin ninguna temperatura (P2) pasa de 200 con los días y `min`/`max` null a **500 `INTERNAL_ERROR`**.
+- Si faltan sólo algunas temperaturas, se mantiene 200 con null (P3).
 - Se documenta que un 200 que no es JSON da 500 `INTERNAL_ERROR` (P6). No cambia el comportamiento.
 
 ## Fuera de alcance
@@ -53,7 +55,7 @@ Aprobados todos los defaults propuestos y la opción A de `diagnosis.md`.
 | P6 | Respuesta 200 que no es JSON | Un test de regresión: 500 `INTERNAL_ERROR`. Sin código adicional. |
 | P7 | Temperaturas con valores no numéricos | No se validan: se devuelven tal cual con 200. **Riesgo aceptado.** |
 
-- **Consumidores**: tomas confirmó que no existen consumidores que dependan de `days: []`. Se mantiene el carril `fix`.
+- **Consumidores**: tomas confirmó que no existen consumidores que dependan de `days: []`. Se mantiene el carril `fix`. El caso de `min` y `max` null se confirmó en el gate 10.
 - **Orden de la fase 4**: primero la corrección y después MUnit. El defecto se reproduce en una copia temporal del repositorio (ver `tasks.md`).
 
 ## Decisiones del gate 8 (tomas, 2026-12-29)
@@ -66,10 +68,23 @@ El ticket volvió a la fase 4 para agregar un test. El código de producción no
   1. Una fecha null con temperatura da 200 con `date: null` (preexistente).
   2. Un 200 del backend con otro `Content-Type` no tiene test.
   3. El log del runtime puede incluir el comienzo de un cuerpo que no es JSON (preexistente). La respuesta al consumidor no lo incluye.
+  4. Un consumidor podría reintentar ante el nuevo 500 y gastar cuota de Open-Meteo (aceptado al aprobar el gate 8).
+
+## Gate 10: UAT validado (tomas, 2026-12-29)
+
+- Aprobado sobre `v1.1.1-rc.1` (`37dd3aa`).
+- **Consumidores**: tomas confirmó que ninguno depende tampoco de días con `min` y `max` null.
 
 ## Carril
 
-**fix**: alinea el comportamiento con una decisión ya aprobada (Q10), sin recursos, parámetros ni códigos de error nuevos. Efecto visible: quien hoy recibe 200 con `days: []` recibirá 500. Ningún consumidor depende de la lista vacía (tomas, gate 3).
+**fix**: alinea el comportamiento con una decisión ya aprobada (Q10), sin recursos, parámetros ni códigos de error nuevos.
+
+Efecto visible: dos respuestas que antes daban 200 ahora dan 500.
+
+- Sin `daily` o sin fechas: antes, 200 con `days: []`.
+- Con fechas pero sin ninguna temperatura (P2): antes, 200 con los días y `min`/`max` null.
+
+Ningún consumidor depende de `days: []` (tomas, gate 3) ni de días con `min` y `max` null (tomas, gate 10).
 
 ## Impact
 

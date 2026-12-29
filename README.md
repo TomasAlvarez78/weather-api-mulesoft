@@ -1,8 +1,8 @@
 # weather-api
 
-> Versión: **1.1.0** es la release anterior (tag `v1.1.0`). `pom.xml:6` y `app-config.yaml:3` deben tener la misma versión (`version.mjs status`). WEATHER-3 corresponde a **1.1.1** (carril fix): está en la rama de ticket, pendiente de UAT (gate 10), del merge a develop y del tag final `v1.1.1` · Última actualización: 2026-12-29 · Generado por `mulesoft-functional-doc` (revisar marcas de confianza)
+> Versión: **1.1.1** (WEATHER-3, carril fix); `pom.xml:6` y `app-config.yaml:3` tienen la misma versión. Tag de la rama de ticket: `v1.1.1-rc.1`. Pendiente: push, merge a develop y tag final `v1.1.1`. Release anterior: **1.1.0** (tag `v1.1.0`, merge del PR #2) · Última actualización: 2026-12-29 · Generado por `mulesoft-functional-doc` (revisar marcas de confianza)
 > Leyenda: ✅ Verificado · 🔎 Inferido · ❓ Por confirmar
-> Estado del change `weather-3-fix-forecast-missing-daily` (ticket WEATHER-3, carril fix): gates 3 y 8 aprobados el 2026-12-29; código congelado. Gate 10 (UAT) pendiente. Después del UAT, a cargo de la persona: merge a develop y tag final `v1.1.1`. Change de WEATHER-3 todavía sin archivar: su requisito nuevo sólo está en el delta del change, y se consolida en `openspec/specs/weather-forecast/spec.md` al archivar, después del gate 10.
+> Estado del change `weather-3-fix-forecast-missing-daily` (ticket WEATHER-3, carril fix): gates 3, 8 y 10 aprobados el 2026-12-29; change archivado en `openspec/changes/archive/2026-12-29-weather-3-fix-forecast-missing-daily/`. La spec `weather-forecast` en `openspec/specs/` ya incluye sus requisitos (5 agregados y 1 modificado). Pendiente, a cargo de la persona: push, merge a develop y tag final `v1.1.1`.
 > Estado previo: change `weather-2-add-weather-forecast-endpoint` (WEATHER-2, carril feature) archivado el 2026-12-07; gates 3, 8 y 10 aprobados ese día. Release anterior: 1.0.0 (WEATHER-1, tag `v1.0.0`).
 
 Integración Mule 4.9 / Java 17 que expone una API HTTP con tres recursos:
@@ -15,7 +15,7 @@ Integración Mule 4.9 / Java 17 que expone una API HTTP con tres recursos:
 Permite a los consumidores de la API consultar el clima de una ciudad:
 
 - ✅ `/current` devuelve el clima actual con datos de prueba (mock) incluidos en la aplicación; no depende de servicios externos. Fuente: `openspec/specs/current-weather/spec.md`.
-- ✅ `/forecast` devuelve el pronóstico diario (de 1 a 7 días, 3 por defecto) consultando la API pública de Open-Meteo. Fuente: `openspec/specs/weather-forecast/spec.md` (consolidada al archivar WEATHER-2), con 40 tests MUnit en `src/test/munit/forecast-test-suite.xml` (12 de ellos agregados en WEATHER-3, para respuestas del backend sin datos y datos incompletos; ver Cómo correr los tests).
+- ✅ `/forecast` devuelve el pronóstico diario (de 1 a 7 días, 3 por defecto) consultando la API pública de Open-Meteo. Fuente: `openspec/specs/weather-forecast/spec.md` (consolidada al archivar WEATHER-2 y WEATHER-3), con 40 tests MUnit en `src/test/munit/forecast-test-suite.xml` (12 de ellos agregados en WEATHER-3, para respuestas del backend sin datos y datos incompletos; ver Cómo correr los tests).
 
 En ambos casos sólo existe la ciudad Almafuerte, Córdoba, y la temperatura se expresa en grados Celsius.
 
@@ -134,15 +134,15 @@ Disparador: `GET /api/health`. Responde `{ status: "UP", app, version }` tomando
 | Búsqueda en el mock de `/current` | Clave normalizada; si no existe, el resultado está vacío y el flujo responde 404 | `get-current-weather.dwl:4-6`, `weather.xml:31-35` | ✅ (tests `get-current-weather-flow-happy-path-test`, `get-current-weather-flow-city-unknown-test`) |
 | Normalización de `city` en `/forecast` | Trim y minúsculas; clave en `mock/cities.json` | `src/main/resources/dwl/find-forecast-city.dwl` | ✅ (spec, requisito de ciudad sin distinguir mayúsculas; test `get-weather-forecast-flow-city-normalized-test`) |
 | Cuerpo de error | `{ code, message, correlationId, timestamp }`; `timestamp` en UTC con formato `yyyy-MM-dd'T'HH:mm:ss'Z'`, sin fracciones de segundo | `src/main/resources/dwl/error-response.dwl:4-9` | ✅ (spec de `/current` + tests 400/404) |
-| Cuerpo de error 500 | `message` fijo, sin detalle interno; `code` = `INTERNAL_ERROR` | `src/main/resources/dwl/internal-error-response.dwl:4-9` | ✅ `code` y ausencia de detalle (spec); 🔎 texto exacto del mensaje |
+| Cuerpo de error 500 | `message` fijo, sin detalle interno; `code` = `INTERNAL_ERROR` | `src/main/resources/dwl/internal-error-response.dwl:4-9` | ✅ `code`, `message` fijo y ausencia de detalle (spec; tests `unexpected-error`, `backend-400`, `backend-429`, `backend-daily-missing`) |
 | Respuesta del backend a `days[]` | Mapeo por índice sobre `daily.time`: `date`, `min` (`temperature_2m_min`), `max` (`temperature_2m_max`), `condition`. Si un array es más corto o trae null en esa posición, `min`/`max` salen null | `src/main/resources/dwl/get-weather-forecast-response.dwl` | ✅ (spec, escenario de 3 días; test `get-weather-forecast-flow-happy-path-3-days-test`; faltantes en `backend-one-min-null`, `backend-short-max-array`, `backend-only-max`, WEATHER-3) |
-| Validación de la respuesta del backend (WEATHER-3) | Boolean `true` si al menos una fecha de `daily.time` tiene `temperature_2m_min` o `temperature_2m_max` no null (0 °C es válido). `false` lanza `APP:INVALID_BACKEND_RESPONSE`. No modifica el payload que recibe el mapeo | `src/main/resources/dwl/has-forecast-data.dwl`; uso en `src/main/mule/forecast.xml:132` y `:135-139` | ✅ (spec delta de WEATHER-3; tests `backend-daily-missing`, `-daily-null`, `-time-missing`, `-time-null`, `-time-empty`, `-temperatures-missing`, `-temperatures-all-null`, `-not-json`) |
+| Validación de la respuesta del backend (WEATHER-3) | Boolean `true` si al menos una fecha de `daily.time` tiene `temperature_2m_min` o `temperature_2m_max` no null (0 °C es válido). `false` lanza `APP:INVALID_BACKEND_RESPONSE`. No modifica el payload que recibe el mapeo | `src/main/resources/dwl/has-forecast-data.dwl`; uso en `src/main/mule/forecast.xml:132` y `:135-139` | ✅ (spec de WEATHER-3; tests `backend-daily-missing`, `-daily-null`, `-time-missing`, `-time-null`, `-time-empty`, `-temperatures-missing`, `-temperatures-all-null`, `-not-json`) |
 | `weather_code` a `condition` | Tabla WMO; código no listado o ausente → `"Desconocido"` | `src/main/resources/dwl/wmo_condition.dwl` | ✅ (spec, requisito WMO; tests `condition-clear`, `condition-storm`, `condition-unknown`). Traducción aprobada en gate 3, Q8 |
 | Parámetros hacia el backend | `forecast_days` = `days`; `timezone` = zona de la ciudad | `src/main/resources/dwl/forecast-query-params.dwl` | ✅ (spec, escenario "Parámetros enviados al backend"; test `get-weather-forecast-flow-backend-query-params-test`) |
-| Cuerpo de error 502/504 | `code` y `message` fijos, sin `error.description` ni datos del backend | `src/main/resources/dwl/backend-error-response.dwl` | ✅ códigos y ausencia de datos del backend (spec; tests `backend-timeout`, `backend-connectivity`, `backend-503`). 🔎 texto exacto de `message` [confirmar] |
+| Cuerpo de error 502/504 | `code` y `message` fijos, sin `error.description` ni datos del backend | `src/main/resources/dwl/backend-error-response.dwl` | ✅ códigos, `message` fijo y ausencia de datos del backend (spec; tests `backend-timeout` con "Weather provider timed out", `backend-connectivity`, `backend-500` y `backend-503` con "Weather provider unavailable") |
 
 ## Manejo de errores
-Todas las respuestas de error usan el mismo cuerpo `{ code, message, correlationId, timestamp }`. Ningún error expone trazas, nombres de clases, host, URL ni detalle del backend ✅ para `/current` (spec) y 🔎 para `/forecast` (delta de la spec).
+Todas las respuestas de error usan el mismo cuerpo `{ code, message, correlationId, timestamp }`. Ningún error expone trazas, nombres de clases, host, URL ni detalle del backend ✅ para `/current` (spec) y para `/forecast` (spec consolidada y tests de errores).
 
 **`GET /api/weather/current`** ✅
 
@@ -173,7 +173,7 @@ Todas las respuestas de error usan el mismo cuerpo `{ code, message, correlation
 | Backend responde 200 con un cuerpo que no es JSON | Falla al evaluar `has-forecast-data.dwl` con error interno `MULE:EXPRESSION` (no `APP:INVALID_BACKEND_RESPONSE`); el catch-all responde igual | 500, `INTERNAL_ERROR`, sin `days` | ✅ (`get-weather-forecast-flow-backend-not-json-test`, que comprueba 500, `INTERNAL_ERROR` y ausencia de `days`; el tipo `MULE:EXPRESSION` se ve en el log de MUnit, no en un assert); el Content-Type del 200 sin test (ver Limitaciones) |
 | Backend responde 200 con menos días que los pedidos, o con temperaturas faltantes | Se devuelven los días que informa el backend; los valores faltantes salen en `null` | 200 con los días informados | ✅ (`-backend-fewer-days-test`, `-backend-one-min-null-test`, `-backend-short-max-array-test`, `-backend-only-max-test`) |
 
-Las filas agregadas por WEATHER-3 (respuestas sin datos, 200 que no es JSON y datos incompletos) tienen requisito aprobado en el delta del change (`openspec/changes/weather-3-fix-forecast-missing-daily/specs/weather-forecast/spec.md`), todavía no consolidado en `openspec/specs/`; se mantienen ✅ porque el requisito está aprobado en los gates 3 y 8 y los tests están en verde en el run vigente. Se consolidan al archivar.
+Las filas agregadas por WEATHER-3 (respuestas sin datos, 200 que no es JSON y datos incompletos) tienen su requisito en `openspec/specs/weather-forecast/spec.md` y tests en verde en el run vigente.
 
 Decisiones de mapeo (gate 3, Q19): 429 y 5xx sin tipo dan 500, no 502 ✅ (spec). Un 500 con `INTERNAL_ERROR` puede deberse a que se agotó la cuota de Open-Meteo 🔎, y desde WEATHER-3 también a una respuesta del backend sin pronóstico utilizable ✅ (sin `daily`, sin fechas o sin temperaturas).
 
@@ -225,11 +225,11 @@ mvn -o package -DskipTests
 ```
 
 - `mvn -o test` ejecuta la suite MUnit: **50 tests** en total (9 en `weather-test-suite.xml`, 1 en `health-test-suite.xml` y 40 en `forecast-test-suite.xml`), y el reporte de cobertura. El build falla si la cobertura de la aplicación baja de 80 % (`pom.xml:42-43`, `failBuild` activo) ✅ (configuración). El perfil del proyecto fija además 90 % para los flujos cambiados (`.mule-agents/project-profile.json:36`); el `pom.xml` no lo fuerza 🔎.
-- Último resultado registrado: build de WEATHER-3 (`mulesoft-build`, `mvn -o clean package` offline, 2026-12-29 19:12 UTC): **BUILD SUCCESS, 50 de 50 tests en verde**, 0 fallos, cobertura de la aplicación 100 % (37/37) y de los flujos modificados 100 %. Evidencia vigente en `.mule-agents/runs/weather-3-fix-forecast-missing-daily/mulesoft-build.json`. Se construyó desde el árbol de trabajo sin commitear, sobre `172520e`, con el artefacto en versión 1.1.0 (antes del bump a 1.1.1).
-- El build de WEATHER-2 (38 de 38, sello `68b7e96cfafd5751`) queda como histórico: no prueba el código actual. El sello de WEATHER-3 cubre el código actual; un cambio de versión no lo invalida, porque la versión no entra en el sello (skill `evidence-contract`). ✅
+- Último build registrado: `mulesoft-build` de WEATHER-3 (`mvn -o clean package` offline, 2026-12-29 20:02 UTC), sobre el commit de release de la rama de ticket (tag local `v1.1.1-rc.1`), con el artefacto en versión 1.1.1: **BUILD SUCCESS, 50 de 50 tests en verde** (40 forecast, 9 weather, 1 health), 0 fallos, cobertura de la aplicación 100 % (37/37) y de los flujos modificados 100 %. Evidencia en `.mule-agents/runs/weather-3-fix-forecast-missing-daily/mulesoft-build.json`.
+- El sello de esa evidencia cubre el código actual del alcance (`src/**`, `pom.xml`, `mule-artifact.json`); la versión no entra en el sello (skill `evidence-contract`). ✅
 - El test `get-current-weather-flow-no-external-calls-test` y los 9 tests de `/current` siguen en `weather-test-suite.xml` sin cambios ✅ (spec y test presentes).
 
-Cómo correr la aplicación ❓: el repositorio no documenta cómo levantarla en un entorno compartido. Lo que sí está verificado es que el build genera el artefacto (`mvn -o package -DskipTests`) ✅ en la última corrida registrada (build-log de WEATHER-2). Desplegar y probar en un runtime 4.9.x no está verificado: ver Preguntas abiertas.
+Cómo correr la aplicación ❓: el repositorio no documenta cómo levantarla en un entorno compartido. Lo que sí está verificado es que el build genera el artefacto ✅ (`mvn -o clean package`, último build registrado de WEATHER-3). Desplegar y probar en un runtime 4.9.x no está verificado: ver Preguntas abiertas.
 
 ## Limitaciones
 | Limitación | Efecto para consumidores y soporte | Confianza |
@@ -244,7 +244,7 @@ Cómo correr la aplicación ❓: el repositorio no documenta cómo levantarla en
 | 5xx sin tipo (501, 505) dan 500 sin test | Comportamiento por revisión del catch-all; riesgo aceptado en el gate 8 | 🔎 |
 | Override de properties por entorno | Validado en UAT local (gate 10, 2026-12-07); sin evidencia de run; en los entornos de despliegue [confirmar] | 🔎 |
 | Conectividad HTTPS saliente en los entornos | Confirmada para el alcance local (Q21); si un entorno no tiene salida a `api.open-meteo.com:443`, `/forecast` responde 502. Entornos de despliegue [confirmar] | ❓ (Q21) |
-| Trazas y datos del backend | Ningún error de `/forecast` incluye host, URL ni `reason` del backend | ✅ (spec y tests de errores; los textos exactos siguen [confirmar]) |
+| Trazas y datos del backend | Ningún error de `/forecast` incluye host, URL ni `reason` del backend | ✅ (spec y tests de errores, incluidos los textos exactos de los mensajes) |
 | Respuesta 200 sin datos ahora da 500 (WEATHER-3) | Un consumidor que reintente ante ese 500 puede gastar cuota de Open-Meteo. Riesgo aceptado por tomas en el gate 8 (2026-12-29), registrado en `.mule-agents/governance/WEATHER-3.json` | ✅ decisión del gate 8 |
 | Temperaturas no numéricas (P7, WEATHER-3) | No se validan: un valor que no es número en `temperature_2m_min` o `temperature_2m_max` pasa con 200 tal cual | ✅ riesgo aceptado en el gate 3 |
 | Fecha null con temperatura (WEATHER-3) | La respuesta da 200 con `date: null` para ese día. Comportamiento preexistente | ✅ riesgo aceptado en el gate 8 |
@@ -257,7 +257,7 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/). Licencia CC-BY 4.0 �
 ## Historial de cambios
 | Versión | Change (OpenSpec) | Resumen |
 |---|---|---|
-| 1.1.1 (WEATHER-3, en curso) | `weather-3-fix-forecast-missing-daily` (WEATHER-3) | Corrige `GET /api/weather/forecast` cuando el backend responde 200 sin pronóstico utilizable: sin `daily`, sin fechas o sin temperaturas responde 500 `INTERNAL_ERROR` (antes 200 con `days: []`). Un 200 que no es JSON también responde 500. Con datos incompletos responde 200 con los días informados y `min`/`max` null. Validación en `src/main/resources/dwl/has-forecast-data.dwl`. Cambio visible para quien recibía `days: []`; tomas confirmó que ningún consumidor depende de esa lista. 50 tests MUnit (40 de `/forecast`). Gates 3 y 8 aprobados el 2026-12-29; gate 10 (UAT) pendiente. Riesgos aceptados en Limitaciones. Se publica con el merge a develop y el tag final `v1.1.1`, después del UAT. |
+| 1.1.1 (WEATHER-3) | `weather-3-fix-forecast-missing-daily` (WEATHER-3) | Corrige `GET /api/weather/forecast` ante respuestas del backend sin pronóstico utilizable. Antes, sin `daily` o sin fechas respondía 200 con `days: []`, y con fechas pero sin ninguna temperatura respondía 200 con los días y `min`/`max` null. Ahora ambos casos dan 500 `INTERNAL_ERROR`. Con datos incompletos (faltan algunas temperaturas o días) sigue 200, con `min`/`max` null donde falte. Validación en `src/main/resources/dwl/has-forecast-data.dwl`. Consumidores: ninguno depende de `days: []` (gate 3) ni de días con `min`/`max` null (gate 10). 50 tests MUnit (40 de `/forecast`). Gates 3, 8 y 10 aprobados el 2026-12-29; change archivado. Pendiente: push, merge a develop y tag final `v1.1.1`. Riesgos aceptados en Limitaciones. |
 | 1.1.0 | `weather-2-add-weather-forecast-endpoint` (WEATHER-2) | Agrega `GET /api/weather/forecast` con pronóstico diario de Open-Meteo, dataset de ciudades, properties `forecast.backend.*`, errores 400/404/500/502/504 y atribución CC-BY 4.0. 28 tests MUnit con backend mockeado. Gates 3, 8 y 10 aprobados el 2026-12-07 (código congelado). Release 1.1.0 en `bab6599` con tag local `v1.1.0-rc.1`. Change archivado en `openspec/changes/archive/2026-12-07-weather-2-add-weather-forecast-endpoint/`; spec consolidada en `openspec/specs/weather-forecast/spec.md`. Commit de cierre `b791b86`, integrado en develop con el merge `172520e` (tag `v1.1.0`). |
 | 1.0.0 | `weather-1-add-current-weather-endpoint` (WEATHER-1) | Agrega `GET /api/weather/current` con datos mock, errores 400/404/500 y documentación funcional. Aprobado en el gate 8 el 2026-12-05. Release `v1.0.0` (tag `v1.0.0`); change archivado en `openspec/changes/archive/2026-12-05-weather-1-add-current-weather-endpoint`. |
 
@@ -275,11 +275,11 @@ Por confirmar. Los identificadores que se mencionan (ERR-001, CFG-001, REV-…) 
 - **Override de properties del backend por entorno**: validado en UAT local (gate 10, 2026-12-07) sobre `v1.1.0-rc.1`. Falta confirmar el mismo comportamiento en los entornos de despliegue [confirmar]. 🔎
 - **Smoke de despliegue en runtime 4.9.x** (excepción `REV7-003` del change WEATHER-1): los `exportedResources` `dw/test/*`, `MunitTools.dwl` y la stdlib de DataWeave aparecen declarados en `mule-artifact.json` del jar, pero no están físicamente en el jar `target/weather-api-1.0.0-SNAPSHOT-mule-application.jar`. Pendiente: correr el smoke y un ticket [confirmar] para excluirlos. ❓
 - **Runtime de pruebas**: alinear o documentar la diferencia entre el runtime de la app (4.9.22) y el de MUnit (4.9.24), y confirmar si corresponde EE o CE. ❓
-- **UAT del 500 de WEATHER-3**: Open-Meteo real no se puede forzar a responder sin `daily`. El UAT previsto usa un stub local que responde 200 sin datos (esperado: 500 `INTERNAL_ERROR`) y el servicio real para el 200 con datos. [confirmar] que el stub esté disponible para el UAT ❓.
+- **UAT de WEATHER-3**: validado por tomas en el gate 10 (2026-12-29) sobre `v1.1.1-rc.1`. ✅
 - **Test directo de `has-forecast-data.dwl`** (DWL-002, revisión estática): el archivo no tiene test propio; lo ejercen los tests de `forecast-test-suite.xml`. Confirmar si el equipo lo acepta [confirmar] ❓.
 
 ### Consumidores y uso
-- ¿Qué consumidores usan `/forecast` y `/current`? ❓ Sobre `days: []`, tomas confirmó en el gate 3 de WEATHER-3 que ningún consumidor depende de esa lista vacía.
+- ¿Qué consumidores usan `/forecast` y `/current`? ❓ Sobre `days: []`, tomas confirmó en el gate 3 de WEATHER-3 que ningún consumidor depende de esa lista vacía. Sobre días con `min` y `max` null, tomas confirmó en el gate 10 que ningún consumidor depende de ellos.
 - ¿Los consumidores reintentan ante el 500 nuevo de `/forecast` y se controla el gasto de cuota de Open-Meteo? Riesgo aceptado en el gate 8 de WEATHER-3; sin seguimiento ❓.
 - ¿Qué pasa con un query param repetido (`?city=a&city=b`)? No está en la spec; hoy el flujo toma un solo valor 🔎.
 - Si el uso de Open-Meteo pasa a ser comercial, ¿se contrata el plan de clientes? ❓ (Q13)
@@ -287,12 +287,12 @@ Por confirmar. Los identificadores que se mencionan (ERR-001, CFG-001, REV-…) 
 ### Comportamiento no especificado
 - ¿Qué respuesta debe dar el servicio ante métodos distintos de GET, rutas no definidas o barra final? Hoy responde el listener por defecto ❓.
 - ¿Cuándo se agregan más ciudades al mock y de dónde salen sus coordenadas? Hoy sólo Almafuerte, Córdoba ❓.
-- ¿Hace falta un test que verifique el texto exacto del mensaje 500 y de los mensajes 502/504? Hoy sólo se verifica que no esté vacío ❓ (opcional, no bloquea).
+- Texto exacto de los mensajes 500, 502 y 504: cerrado ✅. `forecast-test-suite.xml` lo verifica: "Unexpected error processing the request" (500), "Weather provider unavailable" (502) y "Weather provider timed out" (504).
 
 ### Tickets y tooling
 - **ERR-001 y CFG-001** (preexistentes en `health.xml` y `global.xml`, fuera del alcance de WEATHER-1 y WEATHER-2): ticket aparte [confirmar] ❓.
 - **Alineación baseline/toolchain**: DEP-PRE-001/002/003 (mule-maven-plugin 4.10.3, MUnit 3.7.5 y runtime de test 4.9.24 frente a la app 4.9.22) y la ruta del baseline corporativo (DEP-BASELINE-SRC-001). Ticket de alineación [confirmar] ❓.
-- **Tags** ✅: `git tag -l` muestra `v1.0.0` (merge del PR #1, `53bfcfd`), `v1.0.0-rc.1`, `v1.1.0-rc.1` (commit de release `bab6599`) y `v1.1.0` (merge del PR #2 en develop, `172520e`). La política de `.mule-agents/project-profile.json` es `v{version}-rc.{n}` en la rama de ticket y `v{version}` en develop. Para 1.1.1 se usará el tag rc en la rama de ticket y el tag final `v1.1.1` en develop, después del gate 10. El push de tags lo hace la persona.
+- **Tags** ✅: `git tag -l` muestra `v1.0.0` (merge del PR #1, `53bfcfd`), `v1.0.0-rc.1`, `v1.1.0-rc.1` (commit de release `bab6599`), `v1.1.0` (merge del PR #2 en develop, `172520e`) y `v1.1.1-rc.1` (commit de release de la rama de ticket). La política de `.mule-agents/project-profile.json` es `v{version}-rc.{n}` en la rama de ticket y `v{version}` en develop. Pendiente: tag final `v1.1.1` en develop, después del merge. El push de tags lo hace la persona.
 - **REV-TEST-HOST-001**: el host `localhost` está escrito literal en las suites de test. Ticket [confirmar] ❓.
 - **Sello de evidencias (REV7-006)**: `evidence-contract` no sella los archivos sin trackear (`src/main/resources/dwl/`, `src/main/resources/mock/`, el change de OpenSpec). Ticket de tooling [confirmar] ❓.
 - **Cómo levantar la aplicación en un entorno compartido** y host de despliegue: no documentados en el repositorio ❓.

@@ -6,7 +6,7 @@
 
 ## 1. Ajuste del plan según el gate 3 (mulesoft-spec-author)
 
-- [x] 1.1 Registrar las decisiones P1–P7 en `openspec/changes/weather-3-fix-forecast-missing-daily/proposal.md` y aplicarlas a `specs/weather-forecast/spec.md`, `design.md` y este archivo, dentro del mismo change. Verificar que la spec no tiene marcas pendientes y que `openspec validate weather-3-fix-forecast-missing-daily --strict` no informa errores.
+- [x] 1.1 Registrar las decisiones P1–P7 en `proposal.md` y aplicarlas a `specs/weather-forecast/spec.md`, `design.md` y este archivo, dentro del mismo change. Verificar que la spec no tiene marcas pendientes y que `openspec validate weather-3-fix-forecast-missing-daily --strict` no informa errores.
 
 ## 2. Corrección (mulesoft-developer-expert, fase 4)
 
