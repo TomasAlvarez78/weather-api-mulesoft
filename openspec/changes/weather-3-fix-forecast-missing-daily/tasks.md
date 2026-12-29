@@ -31,7 +31,7 @@
 ## 4. Documentación y versión (fase 9, después del gate 8)
 
 - [x] 4.1 En `README.md` (mulesoft-functional-doc), documentar el 500 ante una respuesta del backend sin datos de pronóstico, el tratamiento de datos incompletos, que `min` y `max` pueden ser null, la cantidad de tests y la entrada 1.1.1 del historial. Corregir también las líneas citadas de `call-forecast-backend-sub-flow` (`README.md:120`) y las menciones desactualizadas de que falta el tag `v1.1.0` (`README.md:274`, y también `:3` y `:5`). Verificar que coincide con la spec aprobada, con `src/main/mule/forecast.xml` y con `git tag -l`.
-- [ ] 4.2 Versión 1.1.0 → 1.1.1 en `pom.xml` y `src/main/resources/properties/app-config.yaml` (mulesoft-release-manager, con confirmación de la persona). Verificar que ambos archivos quedan en sincronía y que sólo cambia la versión.
+- [x] 4.2 Versión 1.1.0 → 1.1.1 en `pom.xml` y `src/main/resources/properties/app-config.yaml` (mulesoft-release-manager, con confirmación de la persona). Verificar que ambos archivos quedan en sincronía y que sólo cambia la versión.
 
 ## Workflow follow-up
 
