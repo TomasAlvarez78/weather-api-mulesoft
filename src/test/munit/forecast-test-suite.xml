@@ -1117,4 +1117,472 @@
       </munit-tools:verify-call>
     </munit:validation>
   </munit:test>
+
+  <!-- WEATHER-3: respuestas 200 del backend sin datos de pronóstico (500) y con datos incompletos (200) -->
+  <munit:test name="get-weather-forecast-flow-backend-daily-missing-test" description="Backend responde 200 sin daily: 500 INTERNAL_ERROR sin days">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-weather-forecast-flow"/>
+    </munit:enable-flow-sources>
+    <munit:behavior>
+      <munit-tools:mock-when processor="http:request">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+        <munit-tools:then-return>
+          <munit-tools:payload value="#[MunitTools::getResourceAsString('forecast/open-meteo-no-daily.json')]" mediaType="application/json"/>
+        </munit-tools:then-return>
+      </munit-tools:mock-when>
+    </munit:behavior>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/weather/forecast" method="GET" config-ref="forecastTestRequestConfig" path="/api/weather/forecast" target="response" targetValue="#[message]">
+        <http:query-params>#[{city: "Almafuerte", days: "3"}]</http:query-params>
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(500)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.code]" is='#[MunitTools::equalTo("INTERNAL_ERROR")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.message]" is='#[MunitTools::equalTo("Unexpected error processing the request")]'/>
+      <munit-tools:assert-that expression="#[isBlank(vars.response.payload.correlationId)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.timestamp matches /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/]" is='#[MunitTools::equalTo(true)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days?]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:verify-call processor="http:request" times="1">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+      </munit-tools:verify-call>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="get-weather-forecast-flow-backend-daily-null-test" description="Backend responde 200 con daily null: 500 INTERNAL_ERROR sin days">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-weather-forecast-flow"/>
+    </munit:enable-flow-sources>
+    <munit:behavior>
+      <munit-tools:mock-when processor="http:request">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+        <munit-tools:then-return>
+          <munit-tools:payload value="#[MunitTools::getResourceAsString('forecast/open-meteo-daily-null.json')]" mediaType="application/json"/>
+        </munit-tools:then-return>
+      </munit-tools:mock-when>
+    </munit:behavior>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/weather/forecast" method="GET" config-ref="forecastTestRequestConfig" path="/api/weather/forecast" target="response" targetValue="#[message]">
+        <http:query-params>#[{city: "Almafuerte", days: "3"}]</http:query-params>
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(500)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.code]" is='#[MunitTools::equalTo("INTERNAL_ERROR")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.message]" is='#[MunitTools::equalTo("Unexpected error processing the request")]'/>
+      <munit-tools:assert-that expression="#[isBlank(vars.response.payload.correlationId)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.timestamp matches /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/]" is='#[MunitTools::equalTo(true)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days?]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:verify-call processor="http:request" times="1">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+      </munit-tools:verify-call>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="get-weather-forecast-flow-backend-time-missing-test" description="Backend responde 200 sin daily.time: 500 INTERNAL_ERROR sin days">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-weather-forecast-flow"/>
+    </munit:enable-flow-sources>
+    <munit:behavior>
+      <munit-tools:mock-when processor="http:request">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+        <munit-tools:then-return>
+          <munit-tools:payload value="#[MunitTools::getResourceAsString('forecast/open-meteo-time-missing.json')]" mediaType="application/json"/>
+        </munit-tools:then-return>
+      </munit-tools:mock-when>
+    </munit:behavior>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/weather/forecast" method="GET" config-ref="forecastTestRequestConfig" path="/api/weather/forecast" target="response" targetValue="#[message]">
+        <http:query-params>#[{city: "Almafuerte", days: "3"}]</http:query-params>
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(500)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.code]" is='#[MunitTools::equalTo("INTERNAL_ERROR")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.message]" is='#[MunitTools::equalTo("Unexpected error processing the request")]'/>
+      <munit-tools:assert-that expression="#[isBlank(vars.response.payload.correlationId)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.timestamp matches /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/]" is='#[MunitTools::equalTo(true)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days?]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:verify-call processor="http:request" times="1">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+      </munit-tools:verify-call>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="get-weather-forecast-flow-backend-time-null-test" description="Backend responde 200 con daily.time null: 500 INTERNAL_ERROR sin days">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-weather-forecast-flow"/>
+    </munit:enable-flow-sources>
+    <munit:behavior>
+      <munit-tools:mock-when processor="http:request">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+        <munit-tools:then-return>
+          <munit-tools:payload value="#[MunitTools::getResourceAsString('forecast/open-meteo-time-null.json')]" mediaType="application/json"/>
+        </munit-tools:then-return>
+      </munit-tools:mock-when>
+    </munit:behavior>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/weather/forecast" method="GET" config-ref="forecastTestRequestConfig" path="/api/weather/forecast" target="response" targetValue="#[message]">
+        <http:query-params>#[{city: "Almafuerte", days: "3"}]</http:query-params>
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(500)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.code]" is='#[MunitTools::equalTo("INTERNAL_ERROR")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.message]" is='#[MunitTools::equalTo("Unexpected error processing the request")]'/>
+      <munit-tools:assert-that expression="#[isBlank(vars.response.payload.correlationId)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.timestamp matches /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/]" is='#[MunitTools::equalTo(true)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days?]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:verify-call processor="http:request" times="1">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+      </munit-tools:verify-call>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="get-weather-forecast-flow-backend-time-empty-test" description="Backend responde 200 con daily.time vacío: 500 INTERNAL_ERROR sin days">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-weather-forecast-flow"/>
+    </munit:enable-flow-sources>
+    <munit:behavior>
+      <munit-tools:mock-when processor="http:request">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+        <munit-tools:then-return>
+          <munit-tools:payload value="#[MunitTools::getResourceAsString('forecast/open-meteo-time-empty.json')]" mediaType="application/json"/>
+        </munit-tools:then-return>
+      </munit-tools:mock-when>
+    </munit:behavior>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/weather/forecast" method="GET" config-ref="forecastTestRequestConfig" path="/api/weather/forecast" target="response" targetValue="#[message]">
+        <http:query-params>#[{city: "Almafuerte", days: "3"}]</http:query-params>
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(500)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.code]" is='#[MunitTools::equalTo("INTERNAL_ERROR")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.message]" is='#[MunitTools::equalTo("Unexpected error processing the request")]'/>
+      <munit-tools:assert-that expression="#[isBlank(vars.response.payload.correlationId)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.timestamp matches /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/]" is='#[MunitTools::equalTo(true)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days?]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:verify-call processor="http:request" times="1">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+      </munit-tools:verify-call>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="get-weather-forecast-flow-backend-temperatures-missing-test" description="Backend responde 200 con fechas y sin campos de temperatura: 500 INTERNAL_ERROR sin days">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-weather-forecast-flow"/>
+    </munit:enable-flow-sources>
+    <munit:behavior>
+      <munit-tools:mock-when processor="http:request">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+        <munit-tools:then-return>
+          <munit-tools:payload value="#[MunitTools::getResourceAsString('forecast/open-meteo-no-temperatures.json')]" mediaType="application/json"/>
+        </munit-tools:then-return>
+      </munit-tools:mock-when>
+    </munit:behavior>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/weather/forecast" method="GET" config-ref="forecastTestRequestConfig" path="/api/weather/forecast" target="response" targetValue="#[message]">
+        <http:query-params>#[{city: "Almafuerte", days: "3"}]</http:query-params>
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(500)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.code]" is='#[MunitTools::equalTo("INTERNAL_ERROR")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.message]" is='#[MunitTools::equalTo("Unexpected error processing the request")]'/>
+      <munit-tools:assert-that expression="#[isBlank(vars.response.payload.correlationId)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.timestamp matches /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/]" is='#[MunitTools::equalTo(true)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days?]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:verify-call processor="http:request" times="1">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+      </munit-tools:verify-call>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="get-weather-forecast-flow-backend-temperatures-all-null-test" description="Backend responde 200 con fechas y todas las temperaturas null: 500 INTERNAL_ERROR sin days">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-weather-forecast-flow"/>
+    </munit:enable-flow-sources>
+    <munit:behavior>
+      <munit-tools:mock-when processor="http:request">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+        <munit-tools:then-return>
+          <munit-tools:payload value="#[MunitTools::getResourceAsString('forecast/open-meteo-all-temperatures-null.json')]" mediaType="application/json"/>
+        </munit-tools:then-return>
+      </munit-tools:mock-when>
+    </munit:behavior>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/weather/forecast" method="GET" config-ref="forecastTestRequestConfig" path="/api/weather/forecast" target="response" targetValue="#[message]">
+        <http:query-params>#[{city: "Almafuerte", days: "3"}]</http:query-params>
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(500)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.code]" is='#[MunitTools::equalTo("INTERNAL_ERROR")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.message]" is='#[MunitTools::equalTo("Unexpected error processing the request")]'/>
+      <munit-tools:assert-that expression="#[isBlank(vars.response.payload.correlationId)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.timestamp matches /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/]" is='#[MunitTools::equalTo(true)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days?]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:verify-call processor="http:request" times="1">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+      </munit-tools:verify-call>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="get-weather-forecast-flow-backend-not-json-test" description="Backend responde 200 con un cuerpo que no es JSON: 500 INTERNAL_ERROR sin days">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-weather-forecast-flow"/>
+    </munit:enable-flow-sources>
+    <munit:behavior>
+      <munit-tools:mock-when processor="http:request">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+        <munit-tools:then-return>
+          <munit-tools:payload value="#[MunitTools::getResourceAsString('forecast/open-meteo-not-json.txt')]" mediaType="application/json"/>
+        </munit-tools:then-return>
+      </munit-tools:mock-when>
+    </munit:behavior>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/weather/forecast" method="GET" config-ref="forecastTestRequestConfig" path="/api/weather/forecast" target="response" targetValue="#[message]">
+        <http:query-params>#[{city: "Almafuerte", days: "3"}]</http:query-params>
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(500)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.code]" is='#[MunitTools::equalTo("INTERNAL_ERROR")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.message]" is='#[MunitTools::equalTo("Unexpected error processing the request")]'/>
+      <munit-tools:assert-that expression="#[isBlank(vars.response.payload.correlationId)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.timestamp matches /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/]" is='#[MunitTools::equalTo(true)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days?]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:verify-call processor="http:request" times="1">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+      </munit-tools:verify-call>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="get-weather-forecast-flow-backend-fewer-days-test" description="Pide 7 días y el backend informa 3: 200 con los 3 días informados">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-weather-forecast-flow"/>
+    </munit:enable-flow-sources>
+    <munit:behavior>
+      <munit-tools:mock-when processor="http:request">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+        <munit-tools:then-return>
+          <munit-tools:payload value="#[MunitTools::getResourceAsString('forecast/open-meteo-3-days.json')]" mediaType="application/json"/>
+        </munit-tools:then-return>
+      </munit-tools:mock-when>
+      <munit-tools:spy processor="http:request">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+        <munit-tools:before-call>
+          <munit-tools:assert-that expression="#[vars.forecastQueryParams.forecast_days]" is='#[MunitTools::equalTo("7")]'/>
+        </munit-tools:before-call>
+      </munit-tools:spy>
+    </munit:behavior>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/weather/forecast" method="GET" config-ref="forecastTestRequestConfig" path="/api/weather/forecast" target="response" targetValue="#[message]">
+        <http:query-params>#[{city: "Almafuerte", days: "7"}]</http:query-params>
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(200)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[sizeOf(vars.response.payload.days)]" is='#[MunitTools::equalTo(3)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days map $.date]" is='#[MunitTools::equalTo(["2026-12-07", "2026-12-08", "2026-12-09"])]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days map $.min]" is='#[MunitTools::equalTo([17.2, 16.5, 19.8])]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days map $.max]" is='#[MunitTools::equalTo([31.4, 28.9, 33.2])]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days map $.condition]" is='#[MunitTools::equalTo(["Nublado", "Lluvia ligera", "Parcialmente nublado"])]'/>
+      <munit-tools:verify-call processor="http:request" times="1">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+      </munit-tools:verify-call>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="get-weather-forecast-flow-backend-one-min-null-test" description="Una mínima null: 200 con min null en el segundo día">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-weather-forecast-flow"/>
+    </munit:enable-flow-sources>
+    <munit:behavior>
+      <munit-tools:mock-when processor="http:request">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+        <munit-tools:then-return>
+          <munit-tools:payload value="#[MunitTools::getResourceAsString('forecast/open-meteo-one-min-null.json')]" mediaType="application/json"/>
+        </munit-tools:then-return>
+      </munit-tools:mock-when>
+    </munit:behavior>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/weather/forecast" method="GET" config-ref="forecastTestRequestConfig" path="/api/weather/forecast" target="response" targetValue="#[message]">
+        <http:query-params>#[{city: "Almafuerte", days: "3"}]</http:query-params>
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(200)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[sizeOf(vars.response.payload.days)]" is='#[MunitTools::equalTo(3)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days map $.date]" is='#[MunitTools::equalTo(["2026-12-07", "2026-12-08", "2026-12-09"])]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days map $.min]" is='#[MunitTools::equalTo([17.2, null, 19.8])]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days map $.max]" is='#[MunitTools::equalTo([31.4, 28.9, 33.2])]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days map $.condition]" is='#[MunitTools::equalTo(["Nublado", "Lluvia ligera", "Parcialmente nublado"])]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days[1].min?]" is='#[MunitTools::equalTo(true)]'/>
+      <munit-tools:verify-call processor="http:request" times="1">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+      </munit-tools:verify-call>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="get-weather-forecast-flow-backend-short-max-array-test" description="Array de máximas más corto que las fechas: 200 con max null en el tercer día">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-weather-forecast-flow"/>
+    </munit:enable-flow-sources>
+    <munit:behavior>
+      <munit-tools:mock-when processor="http:request">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+        <munit-tools:then-return>
+          <munit-tools:payload value="#[MunitTools::getResourceAsString('forecast/open-meteo-short-max.json')]" mediaType="application/json"/>
+        </munit-tools:then-return>
+      </munit-tools:mock-when>
+    </munit:behavior>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/weather/forecast" method="GET" config-ref="forecastTestRequestConfig" path="/api/weather/forecast" target="response" targetValue="#[message]">
+        <http:query-params>#[{city: "Almafuerte", days: "3"}]</http:query-params>
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(200)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[sizeOf(vars.response.payload.days)]" is='#[MunitTools::equalTo(3)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days map $.date]" is='#[MunitTools::equalTo(["2026-12-07", "2026-12-08", "2026-12-09"])]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days map $.min]" is='#[MunitTools::equalTo([17.2, 16.5, 19.8])]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days map $.max]" is='#[MunitTools::equalTo([31.4, 28.9, null])]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days map $.condition]" is='#[MunitTools::equalTo(["Nublado", "Lluvia ligera", "Parcialmente nublado"])]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days[2].max?]" is='#[MunitTools::equalTo(true)]'/>
+      <munit-tools:verify-call processor="http:request" times="1">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+      </munit-tools:verify-call>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="get-weather-forecast-flow-backend-only-max-test" description="Pronóstico con sólo temperaturas máximas: 200 con min null en todos los días">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-weather-forecast-flow"/>
+    </munit:enable-flow-sources>
+    <munit:behavior>
+      <munit-tools:mock-when processor="http:request">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+        <munit-tools:then-return>
+          <munit-tools:payload value="#[MunitTools::getResourceAsString('forecast/open-meteo-only-max.json')]" mediaType="application/json"/>
+        </munit-tools:then-return>
+      </munit-tools:mock-when>
+    </munit:behavior>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/weather/forecast" method="GET" config-ref="forecastTestRequestConfig" path="/api/weather/forecast" target="response" targetValue="#[message]">
+        <http:query-params>#[{city: "Almafuerte", days: "3"}]</http:query-params>
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(200)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[sizeOf(vars.response.payload.days)]" is='#[MunitTools::equalTo(3)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days map $.date]" is='#[MunitTools::equalTo(["2026-12-07", "2026-12-08", "2026-12-09"])]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days map $.min]" is='#[MunitTools::equalTo([null, null, null])]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days map $.max]" is='#[MunitTools::equalTo([31.4, 28.9, 33.2])]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.days map $.condition]" is='#[MunitTools::equalTo(["Nublado", "Lluvia ligera", "Parcialmente nublado"])]'/>
+      <munit-tools:assert-that expression="#[isEmpty(vars.response.payload.days filter (not $.min?))]" is='#[MunitTools::equalTo(true)]'/>
+      <munit-tools:verify-call processor="http:request" times="1">
+        <munit-tools:with-attributes>
+          <munit-tools:with-attribute attributeName="config-ref" whereValue="openMeteoRequestConfig"/>
+        </munit-tools:with-attributes>
+      </munit-tools:verify-call>
+    </munit:validation>
+  </munit:test>
 </mule>
