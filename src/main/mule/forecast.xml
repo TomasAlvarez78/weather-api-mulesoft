@@ -126,6 +126,17 @@
     <http:request doc:name="GET /forecast (Open-Meteo)" config-ref="openMeteoRequestConfig" method="GET" path="/forecast">
       <http:query-params>#[vars.forecastQueryParams]</http:query-params>
     </http:request>
+    <ee:transform doc:name="Verificar datos de pronóstico">
+      <ee:message/>
+      <ee:variables>
+        <ee:set-variable doc:name="Set hasForecastData" variableName="hasForecastData" resource="dwl/has-forecast-data.dwl"/>
+      </ee:variables>
+    </ee:transform>
+    <choice doc:name="backend con pronóstico?">
+      <when expression="#[not vars.hasForecastData]">
+        <raise-error doc:name="Raise APP:INVALID_BACKEND_RESPONSE" type="APP:INVALID_BACKEND_RESPONSE" description="El backend respondió sin datos de pronóstico"/>
+      </when>
+    </choice>
     <ee:transform doc:name="Mapear respuesta de pronóstico">
       <ee:message>
         <ee:set-payload doc:name="Set payload pronóstico" resource="dwl/get-weather-forecast-response.dwl"/>
