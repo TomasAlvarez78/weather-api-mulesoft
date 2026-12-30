@@ -311,7 +311,7 @@ Por confirmar. Los identificadores que se mencionan (ERR-001, CFG-001, REV-…) 
 - **Commit de cierre de WEATHER-2**: cerrado. `b791b86` (`docs(openspec): archive weather-2 forecast change`) contiene el archive, la spec consolidada y este README; llega a `origin/develop` con el merge `172520e`. ✅
 
 ### Para UAT (gate 10)
-- **UAT de WEATHER-5**: tomas aprobó el gate 10 el 2026-12-30 e informó "UAT hecho". No se detalló qué requests se ejecutaron, ni si se corrió la carpeta "Health" de Postman contra la app [confirmar] ❓.
+- **UAT de WEATHER-5**: validado por tomas en el gate 10 (2026-12-30). Informó que corrió la carpeta "Health" de Postman, que incluye `GET /api/health` y `GET /api/health/time`; no hay reporte de esa corrida en el repo. ✅
 - **Override de properties del backend por entorno**: validado en UAT local (gate 10, 2026-12-07) sobre `v1.1.0-rc.1`. Falta confirmar el mismo comportamiento en los entornos de despliegue [confirmar]. 🔎
 - **Smoke de despliegue en runtime 4.9.x** (excepción `REV7-003` del change WEATHER-1): los `exportedResources` `dw/test/*`, `MunitTools.dwl` y la stdlib de DataWeave aparecen declarados en `mule-artifact.json` del jar, pero no están físicamente en el jar `target/weather-api-1.0.0-SNAPSHOT-mule-application.jar`. Pendiente: correr el smoke y un ticket [confirmar] para excluirlos. ❓
 - **Runtime de pruebas**: alinear o documentar la diferencia entre el runtime de la app (4.9.22) y el de MUnit (4.9.24), y confirmar si corresponde EE o CE. ❓
