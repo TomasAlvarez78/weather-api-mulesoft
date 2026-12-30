@@ -31,6 +31,16 @@
             "pm.test('status UP', () => pm.expect(b.status).to.eql('UP'));",
             "pm.test('app y version informados', () => { pm.expect(b.app).to.be.a('string').and.not.empty; pm.expect(b.version).to.be.a('string').and.not.empty; });"
           ] } }]
+        },
+        {
+          "name": "GET health time",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/health/time", "host": ["{{baseUrl}}"], "path": ["api", "health", "time"] } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200', () => pm.response.to.have.status(200));",
+            "const b = pm.response.json();",
+            "pm.test('status UP', () => pm.expect(b.status).to.eql('UP'));",
+            "pm.test('time ISO-8601 con milisegundos y desfase', () => pm.expect(b.time).to.match(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}[+-]\\d{2}:\\d{2}$/));"
+          ] } }]
         }
       ]
     },
