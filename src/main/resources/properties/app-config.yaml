@@ -1,6 +1,6 @@
 app:
   name: "weather-api"
-  version: "1.2.0"
+  version: "1.2.1"
 http:
   port: "8081"
 forecast:

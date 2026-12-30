@@ -20,7 +20,7 @@
   - ERR-001 resuelto en todas sus menciones; CFG-001 sigue abierto.
   - Citas a líneas de `global.xml`, `health.xml` y `health-test-suite.xml` que se hayan desplazado.
   - Sin push, merge ni tag final como pendientes.
-- [ ] 3.2 Versión 1.2.0 → 1.2.1 en `pom.xml` y `src/main/resources/properties/app-config.yaml` (mulesoft-release-manager, con confirmación de tomas). Verificar que ambos archivos coinciden y que sólo cambia la versión.
+- [x] 3.2 Versión 1.2.0 → 1.2.1 en `pom.xml` y `src/main/resources/properties/app-config.yaml` (mulesoft-release-manager, con confirmación de tomas). Verificar que ambos archivos coinciden y que sólo cambia la versión.
 
 ## Workflow follow-up
 
