@@ -53,4 +53,66 @@
       <munit-tools:assert-that expression="#[vars.response.payload.time[-6 to -1]]" is='#[MunitTools::equalTo(vars.after as String {format: "xxx"})]'/>
     </munit:validation>
   </munit:test>
+
+  <munit:test name="get-health-flow-unexpected-error-test" description="Error no previsto: 500 con cuerpo genérico sin detalle interno">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-health-flow"/>
+    </munit:enable-flow-sources>
+    <munit:behavior>
+      <!-- El flujo no tiene flow-ref ni conector: excepción aprobada en WEATHER-7 (gate 3, P1) -->
+      <munit-tools:mock-when processor="mule:set-payload">
+        <munit-tools:then-return>
+          <munit-tools:error typeId="MULE:EXPRESSION"/>
+        </munit-tools:then-return>
+      </munit-tools:mock-when>
+    </munit:behavior>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/health" method="GET" config-ref="healthTestRequestConfig" path="/api/health" target="response" targetValue="#[message]">
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(500)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.code]" is='#[MunitTools::equalTo("INTERNAL_ERROR")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.message]" is='#[MunitTools::equalTo("Unexpected error processing the request")]'/>
+      <munit-tools:assert-that expression="#[isEmpty(vars.response.payload.correlationId)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.timestamp matches /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/]" is='#[MunitTools::equalTo(true)]'/>
+      <!-- Sólo esos cuatro campos -->
+      <munit-tools:assert-that expression="#[((vars.response.payload pluck ($$ as String)) orderBy $) == ['code', 'correlationId', 'message', 'timestamp']]" is='#[MunitTools::equalTo(true)]'/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="get-health-time-flow-unexpected-error-test" description="Error no previsto: 500 con cuerpo genérico sin detalle interno">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-health-time-flow"/>
+    </munit:enable-flow-sources>
+    <munit:behavior>
+      <!-- El flujo no tiene flow-ref ni conector: excepción aprobada en WEATHER-7 (gate 3, P1) -->
+      <munit-tools:mock-when processor="mule:set-payload">
+        <munit-tools:then-return>
+          <munit-tools:error typeId="MULE:EXPRESSION"/>
+        </munit-tools:then-return>
+      </munit-tools:mock-when>
+    </munit:behavior>
+    <munit:execution>
+      <http:request doc:name="Call GET /api/health/time" method="GET" config-ref="healthTestRequestConfig" path="/api/health/time" target="response" targetValue="#[message]">
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(500)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.code]" is='#[MunitTools::equalTo("INTERNAL_ERROR")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.message]" is='#[MunitTools::equalTo("Unexpected error processing the request")]'/>
+      <munit-tools:assert-that expression="#[isEmpty(vars.response.payload.correlationId)]" is='#[MunitTools::equalTo(false)]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.timestamp matches /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/]" is='#[MunitTools::equalTo(true)]'/>
+      <!-- Sólo esos cuatro campos -->
+      <munit-tools:assert-that expression="#[((vars.response.payload pluck ($$ as String)) orderBy $) == ['code', 'correlationId', 'message', 'timestamp']]" is='#[MunitTools::equalTo(true)]'/>
+    </munit:validation>
+  </munit:test>
 </mule>
