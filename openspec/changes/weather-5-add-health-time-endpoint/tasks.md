@@ -19,7 +19,7 @@
 ## 3. Documentación y versión (fase 9)
 
 - [x] 3.1 En `README.md` (mulesoft-functional-doc), documentar `GET /api/health/time` (respuesta, formato y zona de `time`, `+00:00` en UTC), el flujo nuevo, los 51 tests y la entrada 1.2.0 del historial. Actualizar también "tres recursos" (`README.md:8`), que pasan a ser cuatro, y las citas a `health.xml:9-12` (`README.md:39` y `README.md:128`), que se desplazan por el namespace `doc`. Verificar que coincide con `specs/health-time/spec.md` y con `src/main/mule/health.xml`.
-- [ ] 3.2 Versión 1.1.1 → 1.2.0 en `pom.xml` y `src/main/resources/properties/app-config.yaml` (mulesoft-release-manager, con confirmación de tomas). Verificar que ambos archivos coinciden y que sólo cambia la versión.
+- [x] 3.2 Versión 1.1.1 → 1.2.0 en `pom.xml` y `src/main/resources/properties/app-config.yaml` (mulesoft-release-manager, con confirmación de tomas). Verificar que ambos archivos coinciden y que sólo cambia la versión.
 
 ## Workflow follow-up
 
