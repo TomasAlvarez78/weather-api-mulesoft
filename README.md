@@ -1,13 +1,15 @@
 # weather-api
 
-> Versión: **1.1.1** (WEATHER-3, carril fix); `pom.xml:6` y `app-config.yaml:3` tienen la misma versión. Tag final: `v1.1.1` (merge del PR #3 en develop, `5bf3834`); tag de la rama de ticket: `v1.1.1-rc.1`. Release anterior: **1.1.0** (tag `v1.1.0`, merge del PR #2) · Última actualización: 2026-12-30 · Generado por `mulesoft-functional-doc` (revisar marcas de confianza)
+> Versión: **1.2.0** (WEATHER-5, carril feature); `pom.xml:6` y `src/main/resources/properties/app-config.yaml:3` tienen la misma versión. Release de WEATHER-5: commit `6c015be` (`chore(release): v1.2.0`) con tag local `v1.2.0-rc.1`. Pendientes: push, merge a develop y tag final `v1.2.0`. Versión publicada más reciente: **1.1.1** (WEATHER-3, tag `v1.1.1`, merge del PR #3 en develop, `5bf3834`; tag de la rama de ticket `v1.1.1-rc.1`). Release anterior: **1.1.0** (tag `v1.1.0`, merge del PR #2) · Última actualización: 2026-12-30 · Generado por `mulesoft-functional-doc` (revisar marcas de confianza)
 > Leyenda: ✅ Verificado · 🔎 Inferido · ❓ Por confirmar
 > Estado del change `weather-3-fix-forecast-missing-daily` (ticket WEATHER-3, carril fix): gates 3, 8 y 10 aprobados el 2026-12-29; change archivado en `openspec/changes/archive/2026-12-29-weather-3-fix-forecast-missing-daily/`. La spec `weather-forecast` en `openspec/specs/` ya incluye sus requisitos (5 agregados y 1 modificado). Publicado el 2026-12-29: merge del PR #3 en develop (`5bf3834`) y tag final `v1.1.1`.
+> Estado del change `weather-5-add-health-time-endpoint` (ticket WEATHER-5, carril feature): gates 3, 8 y 10 aprobados el 2026-12-30; change archivado en `openspec/changes/archive/2026-12-30-weather-5-add-health-time-endpoint/`; spec consolidada en `openspec/specs/health-time/spec.md`. Versión 1.2.0 en `pom.xml:6` y `app-config.yaml:3`. Pendientes: push, merge a develop y tag final `v1.2.0`.
 > Estado previo: change `weather-2-add-weather-forecast-endpoint` (WEATHER-2, carril feature) archivado el 2026-12-07; gates 3, 8 y 10 aprobados ese día. Release anterior: 1.0.0 (WEATHER-1, tag `v1.0.0`).
 
-Integración Mule 4.9 / Java 17 que expone una API HTTP con tres recursos:
+Integración Mule 4.9 / Java 17 que expone una API HTTP con cuatro recursos:
 
 - `GET /api/health`: estado de la aplicación. 🔎
+- `GET /api/health/time`: estado y hora actual de la JVM, en su zona horaria. ✅
 - `GET /api/weather/current?city=<ciudad>`: clima actual de una ciudad, con **datos mock** incluidos en la aplicación. ✅
 - `GET /api/weather/forecast?city=<ciudad>[&days=1..7]`: pronóstico diario de una ciudad, con datos de Open-Meteo. ✅
 
@@ -36,7 +38,8 @@ El health check (`GET /api/health`) ya existía antes de WEATHER-1. Su propósit
 |---|---|---|---|
 | GET | `/api/weather/current?city=<ciudad>` | Clima actual de la ciudad indicada ✅ | 200 clima · 400 `CITY_REQUIRED` · 404 `CITY_NOT_FOUND` · 500 `INTERNAL_ERROR` ✅ |
 | GET | `/api/weather/forecast?city=<ciudad>&days=<1..7>` | Pronóstico diario de la ciudad (`days` por defecto 3) ✅ | 200 pronóstico · 400 `CITY_REQUIRED` / `INVALID_DAYS` · 404 `CITY_NOT_FOUND` · 500 `INTERNAL_ERROR` (también si el backend responde 200 sin datos de pronóstico utilizables) · 502 `BACKEND_UNAVAILABLE` · 504 `BACKEND_TIMEOUT` ✅ |
-| GET | `/api/health` | Estado, nombre y versión de la aplicación 🔎 (`src/main/mule/health.xml:9-12`) | 200 `{ "status": "UP", "app": "...", "version": "..." }` 🔎 |
+| GET | `/api/health` | Estado, nombre y versión de la aplicación 🔎 (`src/main/mule/health.xml:10-13`) | 200 `{ "status": "UP", "app": "...", "version": "..." }` 🔎 |
+| GET | `/api/health/time` | Estado y hora actual de la JVM, en su zona horaria ✅ (`src/main/mule/health.xml:16-19`) | 200 `{ "status": "UP", "time": "..." }` ✅ |
 | Otros métodos y rutas no definidas | — | Respuesta por defecto del listener (p. ej. 405 o 404 sin cuerpo JSON) 🔎 | ❓ La spec no lo cubre; ver Preguntas abiertas |
 
 Puerto del listener: `${http.port}` (8081 en `src/main/resources/properties/app-config.yaml:5`) 🔎. El listener escucha en `0.0.0.0` (`src/main/mule/global.xml:12`); ese host literal es un hallazgo preexistente (CFG-001) sin ticket propio todavía ❓.
@@ -100,6 +103,27 @@ Errores: ver "Manejo de errores".
 
 Properties del backend: ver "Configuración por entorno".
 
+### GET /api/health/time ✅
+
+**Request**: `GET /api/health/time`, sin parámetros ✅ (spec `openspec/specs/health-time/spec.md`, requisito "Informar la señal de vida con la hora de la JVM"). `/api/health` no cambió.
+
+**200 OK** (ejemplo ilustrativo, con la JVM en UTC-3):
+
+```json
+{
+  "status": "UP",
+  "time": "2026-12-30T15:04:05.123-03:00"
+}
+```
+
+- `status` es siempre `"UP"` ✅.
+- `time` es la hora actual de la JVM, calculada en cada llamada ✅ (`health.xml:18`). Formato ISO-8601 `yyyy-MM-ddTHH:mm:ss.SSS±HH:mm`: siempre 3 decimales en los segundos y desfase numérico ✅ (spec; assert de formato en `src/test/munit/health-test-suite.xml:48`).
+- Zona: la de la JVM, no la del cliente ✅ (spec, requisito "Expresar la hora en la zona horaria de la JVM"; `health.xml:18` usa `now()` sin conversión; assert del desfase en `health-test-suite.xml:53`).
+- Con la JVM en UTC el desfase se escribe `+00:00`, por ejemplo `2026-12-30T18:04:05.123+00:00`, y nunca `Z` ✅ (spec; assert de formato que rechaza `Z`). Esta comprobación en UTC se hizo en una corrida puntual con `TZ=UTC` (tarea 2.3, `.mule-agents/runs/weather-5-add-health-time-endpoint/munit-log-05.txt`); no se repite en cada build.
+- La hora es la del reloj del servidor: `time` no se compara con la hora del cliente ✅ (ver Limitaciones).
+
+Errores: no hay respuestas de error propias. Otros métodos y rutas siguen la respuesta por defecto del listener (ver Interfaz expuesta). ❓ ERR-001 (sin global error handler) aplica también a este flujo (ver Preguntas abiertas).
+
 ## Flujos principales
 
 ### get-current-weather-flow ✅
@@ -125,7 +149,14 @@ Disparador: consulta HTTP `GET /api/weather/forecast` (`src/main/mule/forecast.x
 8. Responde 200 ✅. El registro de fin 🔎. Si algo falla, el handler de errores del flujo (`forecast.xml:51-107`) fija el status y el cuerpo según la tabla de errores ✅ (tests de errores de backend e `unexpected-error`).
 
 ### get-health-flow 🔎
-Disparador: `GET /api/health`. Responde `{ status: "UP", app, version }` tomando `app.name` y `app.version` de las properties (`src/main/mule/health.xml:9-12`). No tiene logger ni manejo de errores propio (❓ en Preguntas abiertas: ERR-001 y CFG-001 preexistentes).
+Disparador: `GET /api/health`. Responde `{ status: "UP", app, version }` tomando `app.name` y `app.version` de las properties (`src/main/mule/health.xml:10-13`). No tiene logger ni manejo de errores propio (❓ en Preguntas abiertas: ERR-001 y CFG-001 preexistentes).
+
+### get-health-time-flow ✅
+Disparador: `GET /api/health/time` (`src/main/mule/health.xml:16-19`, listener en `httpListenerConfig`).
+1. Recibe la consulta HTTP (`health.xml:17`) ✅.
+2. Responde 200 con `status` `"UP"` y `time` = `now()` formateado como `yyyy-MM-ddTHH:mm:ss.SSSxxx` (`health.xml:18`) ✅. Se evalúa en cada llamada.
+
+Resultado: 200 JSON `{ status, time }`. No tiene loggers ni manejo de errores propio, criterio aceptado en el gate 3 (P2) ✅; ERR-001 (sin global error handler) es preexistente y aplica igual ❓. Tests: `get-health-time-flow-happy-path-test` (`src/test/munit/health-test-suite.xml:30-55`) ✅.
 
 ## Transformaciones clave
 | Transformación | Regla | Fuente | Confianza |
@@ -138,6 +169,7 @@ Disparador: `GET /api/health`. Responde `{ status: "UP", app, version }` tomando
 | Respuesta del backend a `days[]` | Mapeo por índice sobre `daily.time`: `date`, `min` (`temperature_2m_min`), `max` (`temperature_2m_max`), `condition`. Si un array es más corto o trae null en esa posición, `min`/`max` salen null | `src/main/resources/dwl/get-weather-forecast-response.dwl` | ✅ (spec, escenario de 3 días; test `get-weather-forecast-flow-happy-path-3-days-test`; faltantes en `backend-one-min-null`, `backend-short-max-array`, `backend-only-max`, WEATHER-3) |
 | Validación de la respuesta del backend (WEATHER-3) | Boolean `true` si al menos una fecha de `daily.time` tiene `temperature_2m_min` o `temperature_2m_max` no null (0 °C es válido). `false` lanza `APP:INVALID_BACKEND_RESPONSE`. No modifica el payload que recibe el mapeo | `src/main/resources/dwl/has-forecast-data.dwl`; uso en `src/main/mule/forecast.xml:132` y `:135-139` | ✅ (spec de WEATHER-3; tests `backend-daily-missing`, `-daily-null`, `-time-missing`, `-time-null`, `-time-empty`, `-temperatures-missing`, `-temperatures-all-null`, `-not-json`) |
 | `weather_code` a `condition` | Tabla WMO; código no listado o ausente → `"Desconocido"` | `src/main/resources/dwl/wmo_condition.dwl` | ✅ (spec, requisito WMO; tests `condition-clear`, `condition-storm`, `condition-unknown`). Traducción aprobada en gate 3, Q8 |
+| Formato de `time` en `/health/time` | `now()` con `yyyy-MM-ddTHH:mm:ss.SSSxxx`: 3 decimales y desfase `±HH:mm`, `+00:00` en UTC y nunca `Z` | `src/main/mule/health.xml:18` | ✅ (spec de WEATHER-5; test `get-health-time-flow-happy-path-test`, assert de formato en `health-test-suite.xml:48`; UTC en corrida puntual con `TZ=UTC`) |
 | Parámetros hacia el backend | `forecast_days` = `days`; `timezone` = zona de la ciudad | `src/main/resources/dwl/forecast-query-params.dwl` | ✅ (spec, escenario "Parámetros enviados al backend"; test `get-weather-forecast-flow-backend-query-params-test`) |
 | Cuerpo de error 502/504 | `code` y `message` fijos, sin `error.description` ni datos del backend | `src/main/resources/dwl/backend-error-response.dwl` | ✅ códigos, `message` fijo y ausencia de datos del backend (spec; tests `backend-timeout` con "Weather provider timed out", `backend-connectivity`, `backend-500` y `backend-503` con "Weather provider unavailable") |
 
@@ -210,6 +242,8 @@ Versiones tomadas de `pom.xml` y `mule-artifact.json`. El baseline usado por la 
 
 WEATHER-2 no agrega dependencias: el único cambio en `pom.xml` es la versión del artefacto (1.0.0 a 1.1.0, `pom.xml:6`) ✅ (evidencia vigente, DEP-WEATHER2-001). `mule-artifact.json` no cambia ✅. El conector HTTP ya era dependencia; la operación `http:request` no agrega ninguna nueva 🔎.
 
+WEATHER-5 tampoco agrega dependencias ✅: el diff del change toca sólo `src/main/mule/health.xml`, `src/test/munit/health-test-suite.xml` y la colección de Postman; `pom.xml` y `mule-artifact.json` no cambian (`git diff develop --numstat`, revisión de evidencia de WEATHER-5).
+
 Sin conectores de bases de datos ni colas ✅ (`src/main/mule/` no contiene conectores de esos tipos). Llamadas salientes: sólo `/forecast`, hacia Open-Meteo 🔎.
 
 ## Cómo correr los tests
@@ -224,12 +258,13 @@ mvn -o test
 mvn -o package -DskipTests
 ```
 
-- `mvn -o test` ejecuta la suite MUnit: **50 tests** en total (9 en `weather-test-suite.xml`, 1 en `health-test-suite.xml` y 40 en `forecast-test-suite.xml`), y el reporte de cobertura. El build falla si la cobertura de la aplicación baja de 80 % (`pom.xml:42-43`, `failBuild` activo) ✅ (configuración). El perfil del proyecto fija además 90 % para los flujos cambiados (`.mule-agents/project-profile.json:36`); el `pom.xml` no lo fuerza 🔎.
-- Último build registrado: `mulesoft-build` de WEATHER-3 (`mvn -o clean package` offline, 2026-12-29 20:02 UTC), sobre el commit de release de la rama de ticket (tag local `v1.1.1-rc.1`), con el artefacto en versión 1.1.1: **BUILD SUCCESS, 50 de 50 tests en verde** (40 forecast, 9 weather, 1 health), 0 fallos, cobertura de la aplicación 100 % (37/37) y de los flujos modificados 100 %. Evidencia en `.mule-agents/runs/weather-3-fix-forecast-missing-daily/mulesoft-build.json`.
-- El sello de esa evidencia cubre el código actual del alcance (`src/**`, `pom.xml`, `mule-artifact.json`); la versión no entra en el sello (skill `evidence-contract`). ✅
+- `mvn -o test` ejecuta la suite MUnit: **51 tests** en total (9 en `weather-test-suite.xml`, 2 en `health-test-suite.xml` —`get-health-returns-up` y `get-health-time-flow-happy-path-test`— y 40 en `forecast-test-suite.xml`), y el reporte de cobertura. El build falla si la cobertura de la aplicación baja de 80 % (`pom.xml:42-43`, `failBuild` activo) ✅ (configuración). El perfil del proyecto fija además 90 % para los flujos cambiados (`.mule-agents/project-profile.json:36`); el `pom.xml` no lo fuerza 🔎.
+- Último build registrado: `mvn -o clean package` del release de WEATHER-5, con el artefacto ya en 1.2.0 y antes del commit de release `6c015be`. Terminó 2026-12-30 15:07:13 (-03:00) según `.mule-agents/runs/weather-5-add-health-time-endpoint/release-build-log-07.txt`: **BUILD SUCCESS, 51 de 51 tests en verde** (40 forecast, 9 weather, 2 health), 0 fallos y cobertura de la aplicación 100 %. Sello: la evidencia que cita este build es `mulesoft-release-manager.json` (estado warn, sin desactualizar); el build previo al bump, `mulesoft-build.json` (pass, 2026-12-30 17:39 UTC, con el artefacto en 1.1.1), sigue sin desactualizar porque la versión no entra en el sello. El build de WEATHER-3 (50 tests) queda como histórico.
+- Prueba puntual con `TZ=UTC` (tarea 2.3): sólo la suite `health-test-suite.xml`, sin tests nuevos; sus 2 tests pasan y el build termina con falla de cobertura, esperada en esa corrida parcial. Registro en `.mule-agents/runs/weather-5-add-health-time-endpoint/munit-log-05.txt` y `aux/timezone-probe/`.
+- El sello de la evidencia de build cubre el código actual del alcance (`src/**`, `pom.xml`, `mule-artifact.json`); la versión no entra en el sello (skill `evidence-contract`). ✅
 - El test `get-current-weather-flow-no-external-calls-test` y los 9 tests de `/current` siguen en `weather-test-suite.xml` sin cambios ✅ (spec y test presentes).
 
-Cómo correr la aplicación ❓: el repositorio no documenta cómo levantarla en un entorno compartido. Lo que sí está verificado es que el build genera el artefacto ✅ (`mvn -o clean package`, último build registrado de WEATHER-3). Desplegar y probar en un runtime 4.9.x no está verificado: ver Preguntas abiertas.
+Cómo correr la aplicación ❓: el repositorio no documenta cómo levantarla en un entorno compartido. Lo que sí está verificado es que el build genera el artefacto ✅ (`mvn -o clean package`, último build registrado de WEATHER-5, ver Cómo correr los tests). Desplegar y probar en un runtime 4.9.x no está verificado: ver Preguntas abiertas.
 
 ## Limitaciones
 | Limitación | Efecto para consumidores y soporte | Confianza |
@@ -248,6 +283,9 @@ Cómo correr la aplicación ❓: el repositorio no documenta cómo levantarla en
 | Respuesta 200 sin datos ahora da 500 (WEATHER-3) | Un consumidor que reintente ante ese 500 puede gastar cuota de Open-Meteo. Riesgo aceptado por tomas en el gate 8 (2026-12-29), registrado en `.mule-agents/governance/WEATHER-3.json` | ✅ decisión del gate 8 |
 | Temperaturas no numéricas (P7, WEATHER-3) | No se validan: un valor que no es número en `temperature_2m_min` o `temperature_2m_max` pasa con 200 tal cual | ✅ riesgo aceptado en el gate 3 |
 | Fecha null con temperatura (WEATHER-3) | La respuesta da 200 con `date: null` para ese día. Comportamiento preexistente | ✅ riesgo aceptado en el gate 8 |
+| Hora de `/health/time` depende del reloj y de la zona horaria del servidor (WEATHER-5) | Si el reloj o la zona de la JVM están mal, `time` sale mal con 200. La app no valida NTP ni la zona, y `time` no se compara con la hora del cliente | 🔎 |
+| `+00:00` en UTC verificado en una corrida puntual (WEATHER-5) | La prueba con `TZ=UTC` se hizo una vez (tarea 2.3), no en cada build; el formato con `Z` queda cubierto por el assert de formato | ✅ corrida puntual |
+| Sin global error handler también en `/health/time` (ERR-001, preexistente) | Un error no previsto en el flujo nuevo cae en el handler por defecto de Mule | ❓ (ERR-001) |
 | Respuesta 200 del backend con otro Content-Type (WEATHER-3) | Sólo hay test para un 200 con `application/json` que no es JSON válido; un 200 con otro Content-Type no tiene test | ✅ riesgo aceptado en el gate 8 |
 | Log del runtime ante un 200 que no es JSON (WEATHER-3) | El log del runtime puede incluir el comienzo del cuerpo; la respuesta al consumidor no lo incluye. Comportamiento preexistente | ✅ riesgo aceptado en el gate 8 |
 
@@ -257,6 +295,7 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/). Licencia CC-BY 4.0 �
 ## Historial de cambios
 | Versión | Change (OpenSpec) | Resumen |
 |---|---|---|
+| 1.2.0 (WEATHER-5) | `weather-5-add-health-time-endpoint` (WEATHER-5) | Agrega `GET /api/health/time`: 200 con `status` "UP" y `time`, la hora actual de la JVM en ISO-8601 con 3 decimales y desfase (`+00:00` en UTC, nunca `Z`). `/api/health` y los demás endpoints no cambian; sin dependencias nuevas. 51 tests MUnit (2 de health). Gates 3, 8 y 10 aprobados el 2026-12-30; change archivado en `openspec/changes/archive/2026-12-30-weather-5-add-health-time-endpoint/`; spec consolidada en `openspec/specs/health-time/spec.md`. Release `6c015be` con tag local `v1.2.0-rc.1`. Pendientes: push, merge a develop y tag final `v1.2.0`. |
 | 1.1.1 (WEATHER-3) | `weather-3-fix-forecast-missing-daily` (WEATHER-3) | Corrige `GET /api/weather/forecast` ante respuestas del backend sin pronóstico utilizable. Antes, sin `daily` o sin fechas respondía 200 con `days: []`, y con fechas pero sin ninguna temperatura respondía 200 con los días y `min`/`max` null. Ahora ambos casos dan 500 `INTERNAL_ERROR`. Con datos incompletos (faltan algunas temperaturas o días) sigue 200, con `min`/`max` null donde falte. Validación en `src/main/resources/dwl/has-forecast-data.dwl`. Consumidores: ninguno depende de `days: []` (gate 3) ni de días con `min`/`max` null (gate 10). 50 tests MUnit (40 de `/forecast`). Gates 3, 8 y 10 aprobados el 2026-12-29; change archivado. Release `v1.1.1` (merge del PR #3 en develop, `5bf3834`). Riesgos aceptados en Limitaciones. |
 | 1.1.0 | `weather-2-add-weather-forecast-endpoint` (WEATHER-2) | Agrega `GET /api/weather/forecast` con pronóstico diario de Open-Meteo, dataset de ciudades, properties `forecast.backend.*`, errores 400/404/500/502/504 y atribución CC-BY 4.0. 28 tests MUnit con backend mockeado. Gates 3, 8 y 10 aprobados el 2026-12-07 (código congelado). Release 1.1.0 en `bab6599` con tag local `v1.1.0-rc.1`. Change archivado en `openspec/changes/archive/2026-12-07-weather-2-add-weather-forecast-endpoint/`; spec consolidada en `openspec/specs/weather-forecast/spec.md`. Commit de cierre `b791b86`, integrado en develop con el merge `172520e` (tag `v1.1.0`). |
 | 1.0.0 | `weather-1-add-current-weather-endpoint` (WEATHER-1) | Agrega `GET /api/weather/current` con datos mock, errores 400/404/500 y documentación funcional. Aprobado en el gate 8 el 2026-12-05. Release `v1.0.0` (tag `v1.0.0`); change archivado en `openspec/changes/archive/2026-12-05-weather-1-add-current-weather-endpoint`. |
@@ -268,10 +307,11 @@ Por confirmar. Los identificadores que se mencionan (ERR-001, CFG-001, REV-…) 
 
 ### Cierre pendiente (después del archive)
 - **Q21, conectividad HTTPS saliente**: confirmada para el alcance local. Falta confirmar que los entornos de despliegue pueden salir a `api.open-meteo.com:443` (truststore, proxy, firewall); sin esto, `/forecast` responde 502 en ese entorno. [confirmar] ❓
-- **Evidencia de WEATHER-2 (DOC-W2-002)**: cerrada. El build de WEATHER-3 (50 de 50, sello vigente) cubre el código actual; el sello de WEATHER-2 (`68b7e96cfafd5751`) queda como histórico y no requiere decisión de la persona. ✅
+- **Evidencia de WEATHER-2 (DOC-W2-002)**: cerrada. El build de WEATHER-5 (51 de 51) cubre el código actual del alcance (`mulesoft-build.json`, sin desactualizar); el sello de WEATHER-2 (`68b7e96cfafd5751`) queda como histórico y no requiere decisión de la persona. ✅
 - **Commit de cierre de WEATHER-2**: cerrado. `b791b86` (`docs(openspec): archive weather-2 forecast change`) contiene el archive, la spec consolidada y este README; llega a `origin/develop` con el merge `172520e`. ✅
 
 ### Para UAT (gate 10)
+- **UAT de WEATHER-5**: validado por tomas en el gate 10 (2026-12-30). Informó que corrió la carpeta "Health" de Postman, que incluye `GET /api/health` y `GET /api/health/time`; no hay reporte de esa corrida en el repo. ✅
 - **Override de properties del backend por entorno**: validado en UAT local (gate 10, 2026-12-07) sobre `v1.1.0-rc.1`. Falta confirmar el mismo comportamiento en los entornos de despliegue [confirmar]. 🔎
 - **Smoke de despliegue en runtime 4.9.x** (excepción `REV7-003` del change WEATHER-1): los `exportedResources` `dw/test/*`, `MunitTools.dwl` y la stdlib de DataWeave aparecen declarados en `mule-artifact.json` del jar, pero no están físicamente en el jar `target/weather-api-1.0.0-SNAPSHOT-mule-application.jar`. Pendiente: correr el smoke y un ticket [confirmar] para excluirlos. ❓
 - **Runtime de pruebas**: alinear o documentar la diferencia entre el runtime de la app (4.9.22) y el de MUnit (4.9.24), y confirmar si corresponde EE o CE. ❓
@@ -290,9 +330,9 @@ Por confirmar. Los identificadores que se mencionan (ERR-001, CFG-001, REV-…) 
 - Texto exacto de los mensajes 500, 502 y 504: cerrado ✅. `forecast-test-suite.xml` lo verifica: "Unexpected error processing the request" (500), "Weather provider unavailable" (502) y "Weather provider timed out" (504).
 
 ### Tickets y tooling
-- **ERR-001 y CFG-001** (preexistentes en `health.xml` y `global.xml`, fuera del alcance de WEATHER-1 y WEATHER-2): ticket aparte [confirmar] ❓.
+- **ERR-001 y CFG-001** (preexistentes en `health.xml` y `global.xml`, fuera del alcance de WEATHER-1, WEATHER-2 y WEATHER-5): ticket aparte [confirmar] ❓.
 - **Alineación baseline/toolchain**: DEP-PRE-001/002/003 (mule-maven-plugin 4.10.3, MUnit 3.7.5 y runtime de test 4.9.24 frente a la app 4.9.22) y la ruta del baseline corporativo (DEP-BASELINE-SRC-001). Ticket de alineación [confirmar] ❓.
-- **Tags** ✅: `git tag -l` muestra `v1.0.0` (merge del PR #1, `53bfcfd`), `v1.0.0-rc.1`, `v1.1.0-rc.1` (commit de release `bab6599`), `v1.1.0` (merge del PR #2 en develop, `172520e`), `v1.1.1-rc.1` (commit de release de la rama de ticket, `37dd3aa`) y `v1.1.1` (merge del PR #3 en develop, `5bf3834`). La política de `.mule-agents/project-profile.json` es `v{version}-rc.{n}` en la rama de ticket y `v{version}` en develop. El push de tags lo hace la persona.
+- **Tags** ✅: `git tag -l` muestra `v1.0.0` (merge del PR #1, `53bfcfd`), `v1.0.0-rc.1`, `v1.1.0-rc.1` (commit de release `bab6599`), `v1.1.0` (merge del PR #2 en develop, `172520e`), `v1.1.1-rc.1` (commit de release de la rama de ticket, `37dd3aa`) y `v1.1.1` (merge del PR #3 en develop, `5bf3834`). Para WEATHER-5: `v1.2.0-rc.1` (local, sobre el commit de release `6c015be`). El tag final `v1.2.0` y el merge a develop están pendientes. La política de `.mule-agents/project-profile.json` es `v{version}-rc.{n}` en la rama de ticket y `v{version}` en develop. El push de tags lo hace la persona.
 - **REV-TEST-HOST-001**: el host `localhost` está escrito literal en las suites de test. Ticket [confirmar] ❓.
 - **Sello de evidencias (REV7-006)**: `evidence-contract` no sella los archivos sin trackear (`src/main/resources/dwl/`, `src/main/resources/mock/`, el change de OpenSpec). Ticket de tooling [confirmar] ❓.
 - **Cómo levantar la aplicación en un entorno compartido** y host de despliegue: no documentados en el repositorio ❓.

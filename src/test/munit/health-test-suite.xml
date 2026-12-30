@@ -1,13 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
       xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
       xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
         http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
         http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
 
   <munit:config name="health-test-suite.xml"/>
+
+  <!-- Config de request sólo de test: invoca el listener real de la app -->
+  <http:request-config name="healthTestRequestConfig">
+    <http:request-connection host="localhost" port="${http.port}"/>
+  </http:request-config>
 
   <munit:test name="get-health-returns-up" description="El health check responde status UP con la versión de app-config">
     <munit:execution>
@@ -16,6 +24,33 @@
     <munit:validation>
       <munit-tools:assert-that expression="#[payload.status]" is='#[MunitTools::equalTo("UP")]'/>
       <munit-tools:assert-that expression="#[payload.version]" is='#[MunitTools::equalTo(p("app.version"))]'/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="get-health-time-flow-happy-path-test" description="Responde 200 con status UP y la hora actual de la JVM, en su zona horaria">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="get-health-time-flow"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <set-variable doc:name="Hora antes de la llamada" variableName="before" value="#[now()]"/>
+      <http:request doc:name="Call GET /api/health/time" method="GET" config-ref="healthTestRequestConfig" path="/api/health/time" target="response" targetValue="#[message]">
+        <http:response-validator>
+          <http:success-status-code-validator values="0..599"/>
+        </http:response-validator>
+      </http:request>
+      <set-variable doc:name="Hora después de la llamada" variableName="after" value="#[now()]"/>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.response.attributes.statusCode]" is='#[MunitTools::equalTo(200)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.attributes.headers.'content-type' splitBy ';')[0]]" is='#[MunitTools::equalTo("application/json")]'/>
+      <munit-tools:assert-that expression="#[vars.response.payload.status]" is='#[MunitTools::equalTo("UP")]'/>
+      <!-- Siempre 3 decimales y desfase numérico: rechaza Z -->
+      <munit-tools:assert-that expression="#[vars.response.payload.time matches /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{2}:\d{2}/]" is='#[MunitTools::equalTo(true)]'/>
+      <!-- Hora actual, con 1 s de tolerancia a cada lado -->
+      <munit-tools:assert-that expression="#[(vars.response.payload.time as DateTime) >= (vars.before - |PT1S|)]" is='#[MunitTools::equalTo(true)]'/>
+      <munit-tools:assert-that expression="#[(vars.response.payload.time as DateTime) &lt;= (vars.after + |PT1S|)]" is='#[MunitTools::equalTo(true)]'/>
+      <!-- Mismo desfase que la JVM: las comparaciones anteriores son entre instantes y no miran la zona -->
+      <munit-tools:assert-that expression="#[vars.response.payload.time[-6 to -1]]" is='#[MunitTools::equalTo(vars.after as String {format: "xxx"})]'/>
     </munit:validation>
   </munit:test>
 </mule>
