@@ -26,7 +26,7 @@ now() as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSSxxx"}
 
 - **Zona horaria**: `now()` delega en `ZonedDateTime.now()` de Java (https://docs.mulesoft.com/dataweave/latest/dw-core-functions-now), que usa la zona por defecto de la JVM (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/ZonedDateTime.html).
 - **Formato**: los formatos de DataWeave se basan en `java.time.format` (https://docs.mulesoft.com/dataweave/latest/dataweave-types). `SSS` escribe siempre 3 decimales y trunca el resto. `xxx` escribe el desfase con dos puntos y, a diferencia de `XXX`, no usa `Z` cuando es cero (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/format/DateTimeFormatter.html). MuleSoft documenta los dos patrones en https://docs.mulesoft.com/dataweave/latest/dataweave-cookbook-format-dates.
-- **Comprobado** en Java 17.0.11, fuera de Mule: `-03:00` en la zona local, `+00:00` con `TZ=UTC` y `.000` cuando no hay fracción. Falta comprobarlo dentro del runtime Mule (tareas 2.2 y 2.3).
+- **Comprobado** en Java 17.0.11, fuera de Mule: `-03:00` en la zona local, `+00:00` con `TZ=UTC` y `.000` cuando no hay fracción. Dentro del runtime Mule, el test comprobó el formato y el desfase en la zona local (tarea 2.2, `munit-log-03.txt`) y con `TZ=UTC` (tarea 2.3, `munit-log-05.txt`).
 - **Excepción a una regla**: `.claude/rules/dataweave.md` pide no depender de la zona del servidor. Acá esa zona es justamente el dato pedido.
 
 *Alternativa descartada:* `now()` sin formato. La precisión depende de la JVM y del sistema operativo, así que no garantiza 3 decimales.
@@ -45,7 +45,7 @@ El test `get-health-time-flow-happy-path-test` llama al listener real con el pat
 ### D4. Verificación de `+00:00`
 Se corre la suite de health una segunda vez con `TZ=UTC` (P1, decidida en el gate 3). Es una prueba puntual, sin tests nuevos ni cambios en `pom.xml`. El mismo test exige entonces un desfase cero escrito como número.
 
-El test pasa en cualquier zona, así que la corrida sólo vale si se comprueba que la JVM de MUnit estaba en UTC. La tarea 2.3 indica cómo; que esa JVM herede `TZ` todavía no está comprobado.
+El test pasa en cualquier zona, así que la corrida sólo vale si se comprueba que la JVM de MUnit estaba en UTC. La tarea 2.3 indica cómo. Comprobado: esa JVM hereda `TZ`; `jcmd` leyó `user.timezone=UTC` en ella durante la corrida (`aux/timezone-probe/jcmd-utc.txt`).
 
 ## Risks / Trade-offs
 

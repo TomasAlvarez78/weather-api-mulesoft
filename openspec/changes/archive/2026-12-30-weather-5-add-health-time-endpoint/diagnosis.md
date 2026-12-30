@@ -8,7 +8,7 @@
 
 El cambio es viable como está diseñado y el carril **feature** (1.1.1 → 1.2.0) es correcto. Se agrega un flujo a `src/main/mule/health.xml` sin tocar los existentes. No hay bloqueantes ni contradicciones de fondo con el código.
 
-La expresión de `design.md` D2 se ejecutó con el motor DataWeave 2.9.19, el mismo del runtime de tests 4.9.24, y da el formato pedido, incluido `+00:00` en UTC. Queda un punto para cuidar en la fase 4: el test pasa en cualquier zona, así que la corrida con `TZ=UTC` sólo vale si se demuestra que la JVM de MUnit estaba en UTC (R1).
+La expresión de `design.md` D2 se ejecutó con el motor DataWeave 2.9.19, el mismo del runtime de tests 4.9.24, y da el formato pedido, incluido `+00:00` en UTC. El test pasa en cualquier zona, así que la corrida con `TZ=UTC` sólo vale si se demuestra que la JVM de MUnit estaba en UTC (R1). Se demostró en la tarea 2.3.
 
 ## Cómo funciona hoy
 
@@ -63,7 +63,7 @@ Ejecutado fuera del repositorio con DataWeave 2.9.19 y Java 17.0.11, en la zona 
 | Ventana de D3 | Acepta la hora actual y rechaza una corrida 5 s hacia adelante |
 | Desfase igual al de `now()` | Verdadero en ambas zonas |
 
-Falta verlo de punta a punta en Mule (tareas 2.2 y 2.3).
+Comprobado después de punta a punta en Mule, en la zona local (tarea 2.2, `munit-log-03.txt`) y con `TZ=UTC` (tarea 2.3, `munit-log-05.txt` y `aux/timezone-probe/jcmd-utc.txt`).
 
 ## Riesgos
 
