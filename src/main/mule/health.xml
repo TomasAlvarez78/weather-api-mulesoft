@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
       xmlns:http="http://www.mulesoft.org/schema/mule/http"
       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
@@ -9,5 +10,11 @@
   <flow name="get-health-flow">
     <http:listener config-ref="httpListenerConfig" path="/api/health" allowedMethods="GET"/>
     <set-payload value='#[output application/json --- { status: "UP", app: p("app.name"), version: p("app.version") }]'/>
+  </flow>
+
+  <!-- GET /api/health/time → estado y hora actual de la JVM, en su zona horaria -->
+  <flow name="get-health-time-flow" doc:name="Health con hora de la JVM">
+    <http:listener doc:name="Listener GET /api/health/time" config-ref="httpListenerConfig" path="/api/health/time" allowedMethods="GET"/>
+    <set-payload doc:name="Respuesta con status y hora" value='#[output application/json --- { status: "UP", time: now() as String {format: "yyyy-MM-dd&apos;T&apos;HH:mm:ss.SSSxxx"} }]'/>
   </flow>
 </mule>
