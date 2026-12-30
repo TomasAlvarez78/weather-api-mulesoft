@@ -6,4 +6,10 @@ target/
 .mule-agents/governance/
 
 .tooling-project
-.tooling-project
+.vscode/
+src/test/resources/embedded*/
+# mulesoft-agents (local)
+.idea/
+.project
+.classpath
+.settings/
